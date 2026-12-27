@@ -1,6 +1,6 @@
 # 2026-12-27 — Landing page: true to today's app, real seal, two WebGL2 pictures
 
-Branch `feat/landing-polish` from `c6000fb`. Not merged, not deployed.
+Merged as PR #5 (`e75d533`) and live since 2026-12-27, 05:53 UTC.
 
 ## What changed
 
@@ -60,6 +60,18 @@ Branch `feat/landing-polish` from `c6000fb`. Not merged, not deployed.
 - Turning around in the middle of section 05, going on again and jumping out of it,
   for the message and for the reply, at desktop and phone size: every state as in
   the first pass, and nothing of the scene stays visible outside it.
+
+- After the release: every file on the live address is the built one; the whole page
+  once through at desktop and phone size without an error, and no report against the
+  Content-Security-Policy.
+
+## Release
+
+- The steps of `deploy-landing.ps1` by hand, from a clean checkout of `master`; its
+  build was the tested one byte for byte. The files were compared on the server
+  before the swap.
+- The page of 29 August is kept on the server as `~/landing-rollback-c6000fb`. Way
+  back: move `~/fireplace/landing-build` aside and that folder into its place.
 
 ## Not checked
 
