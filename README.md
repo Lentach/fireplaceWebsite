@@ -42,14 +42,14 @@ One message, followed from Bob's phone to Kate's — the whole page is that jour
       <sub><strong>01 — You send it.</strong> Press send yourself, or just keep scrolling; the page sends it for you.</sub>
     </td>
     <td width="50%">
-      <img src="docs/screens/journey-relay.webp" alt="Ciphertext, inside TLS — the wire"><br>
-      <sub><strong>03 — In transit.</strong> Ciphertext inside TLS. Anyone listening — provider, wifi, anyone — records noise.</sub>
+      <img src="docs/screens/journey-waits.webp" alt="It waits for Kate: her phone is asleep, the sky turns, the clock runs"><br>
+      <sub><strong>05 — It waits.</strong> The relay knocks, and the envelope stays until Kate's phone wakes. Tap it, or keep scrolling.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screens/journey-delivered.webp" alt="We pass the letter. Still sealed."><br>
-      <sub><strong>05 — Relayed.</strong> The envelope moves the instant Kate is reachable. Once her phone has it, our copy is deleted.</sub>
+      <img src="docs/screens/journey-gone.webp" alt="Handed over. Then forgotten: our copy circles the relay's black hole three times"><br>
+      <sub><strong>05 — Handed over, then forgotten.</strong> Once her phone has it, our copy goes three times around the relay's black hole and is gone.</sub>
     </td>
     <td width="50%">
       <img src="docs/screens/features.webp" alt="And the app has good manners: close-ups of its screens"><br>
@@ -93,10 +93,12 @@ It's a single static page, built by hand:
 - **WebGL2, written by hand.** The hero planet draws that sealed message, one
   dot per byte. The black hole at the end follows one ray of light per pixel
   through curved space (Schwarzschild).
-- **An 800vh scroll-driven *journey of a message*** — a custom scroll-progress
+- **A scroll-driven *journey of a message***, ten screens long — a custom scroll-progress
   engine that walks one message from a sender's phone, through the relay, to the
   recipient, seal intact the whole way. Write in the phone composer and send it
-  yourself.
+  yourself; scroll back up and the answer plays the whole way in mirror.
+- **The relay is a black hole**, on a plain 2D canvas: it bends the light of the
+  dots and stars behind it, and it is where the relay's copy ends.
 
 The Umbra app itself (Flutter PWA + NestJS backend) lives in the main
 [`Lentach/Fireplace`](https://github.com/Lentach/Fireplace) repository.
@@ -115,6 +117,9 @@ The page makes no claim the product can't back:
   cannot do the seal shows random bytes, and the line goes.
 - The table's server column is checked against the app's server code. A change
   there that makes a row untrue changes the row.
+- Section 05 shows what the server does: the wake-up says "a message came" and
+  nothing else, the message is kept until the phone confirms it, 31 days at most,
+  and then the row is deleted.
 
 ## Repository layout
 
@@ -125,7 +130,9 @@ The page makes no claim the product can't back:
 | `src/scripts/seal.ts` | The app's outer seal in WebCrypto |
 | `src/scripts/globe.ts` | Hero globe: motion, stars, arcs (drag to rotate, Ctrl+scroll to zoom) |
 | `src/scripts/planet.ts` | Its 16,384 dots on the graphics card, one per sealed byte |
-| `src/scripts/journey.ts`, `shell.ts` | The spine: scroll-driven journey of a message; interactive send |
+| `src/scripts/journey.ts` | The spine: scroll-driven journey of a message; interactive send |
+| `src/scripts/handover.ts` | Its section 05: letter check, the wait, the knock, the copy that falls |
+| `src/scripts/shell.ts` | The relay: cage of dots, its black hole, the ports |
 | `src/scripts/ledger.ts` | Things that play once when they scroll in |
 | `src/scripts/blackhole.ts` | The ray-traced black hole behind the last headline |
 | `src/scripts/contact.ts` | Contact form |

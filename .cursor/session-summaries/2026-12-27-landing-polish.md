@@ -14,6 +14,14 @@ Branch `feat/landing-polish` from `c6000fb`. Not merged, not deployed.
 - **Hero terminal seals for real** (`seal.ts`), and "Hold Kate's key" opens it. The
   hero planet (`planet.ts`) is that sealed message, one dot per byte.
 - **Outro**: a ray-traced black hole (`blackhole.ts`).
+- **Section 05 is a scene now** (`handover.ts`): the envelope that came in is checked
+  letter by letter against the one that goes out, it waits while days pass, an empty
+  knock lights Kate's phone, a tap (or more scrolling) wakes it, and once it says
+  "got it" our copy goes three times around the relay's black hole and is gone. The
+  reply plays the same on Bob's side. The tuned acts keep their speed.
+- **The relay's own black hole** (`shell.ts`): its light flows without seams, dots
+  and stars behind it are bent around its edge, and it is seen empty for the first
+  time. Its three circles and three sparks are unchanged.
 - Fonts come from our own site; the page makes no request to a third party.
 - Small text is larger and has more contrast. On short windows the whole terminal
   fits into the first view.
@@ -34,6 +42,9 @@ Branch `feat/landing-polish` from `c6000fb`. Not merged, not deployed.
 - Without WebGL2, without X25519, without JavaScript, with reduced motion.
 - Worst case (Chrome drawing on the processor): the outro becomes a still picture
   after about two seconds and the page then runs at 66 fps (the page before: 24).
+- Journey on a CPU slowed down six times, phone size: 34 to 100 fps, section 05 54 to
+  58 (the page before: 28 to 46).
+- A second message after a reply, scrolling back and forth, the skip button.
 
 ## Not checked
 
@@ -45,3 +56,5 @@ Branch `feat/landing-polish` from `c6000fb`. Not merged, not deployed.
   measurements and one screenshot were wrong before the tab was brought to the front.
 - `failIfMajorPerformanceCaveat` does not catch Chrome started with SwiftShader, so
   the black hole also watches its own frame rate.
+- Writing the same `textContent` again still costs a layout: 84 spans per frame were
+  a good part of the old page's slowness.

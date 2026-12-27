@@ -16,7 +16,7 @@ The Umbra PWA + backend live in the main repo — never touch `/` on the VM.
 - Astro **static** (`output: static`, `base: '/welcome'`, `outDir: dist`), Astro 7.x.
 - Lenis smooth-scroll + hand-rolled canvas modules (no GSAP).
 - `src/pages/index.astro` — the entire page. `src/scripts/journey.ts` — the
-  scroll-driven spine (800vh, sticky stage, mobile `<1000px`). All modules:
+  scroll-driven spine (1066vh, sticky stage, mobile `<1000px`). All modules:
   the table in README.md.
 - The hero modules talk through document events: `fp:sealed` (the 16,384 bytes,
   `encrypt.ts` → `globe.ts`), `fp:key` (bytes of text while Kate's key is held,
@@ -27,6 +27,24 @@ The Umbra PWA + backend live in the main repo — never touch `/` on the VM.
 - Content honesty rules in README.md (no fake trust signals, "public source").
 - The page has one door, "Open Umbra" (owner, 2026-12-27): no install section, no
   store button, APK, QR code or steps.
+
+## Journey
+
+- `p` (0..1) drives every act, and their lengths are tuned by the owner over many
+  rounds: never stretch them. Section 05 needs more room, so `place()` puts two
+  stretches of extra track between the acts, where `p` rests and `wait` or `fall`
+  runs. Change `WAIT` or `FALL` only together with the height of `.journey` in
+  `landing.css` (100vh + 700vh × `LEN`).
+- A reply runs `p` backwards and meets both stretches on Bob's side. Captions take
+  another range then (`data-reply`), and `.there` / `.back` swap the names.
+- The relay's black hole is the owner's favourite: the glowing ring, the two dashed
+  circles inside it (`.ring.r1`, `.r2`) and the three sparks around the small one
+  stay as they are. The ray-traced one belongs to the outro only.
+- Slow phones: draw many small things through `makeSpecks()` (few strokes), turned
+  letters from the stamp sheet in `handover.ts`, text through `write()`, and read
+  sizes before the first write of a frame. One fill per dot and one `fillText` per
+  turned letter took the scene to 9 fps on a CPU slowed down six times; now it is
+  over 50.
 
 ## Graphics
 
