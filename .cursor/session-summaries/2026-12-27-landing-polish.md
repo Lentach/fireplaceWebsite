@@ -19,9 +19,21 @@ Branch `feat/landing-polish` from `c6000fb`. Not merged, not deployed.
   knock lights Kate's phone, a tap (or more scrolling) wakes it, and once it says
   "got it" our copy goes three times around the relay's black hole and is gone. The
   reply plays the same on Bob's side. The tuned acts keep their speed.
-- **The relay's own black hole** (`shell.ts`): its light flows without seams, dots
-  and stars behind it are bent around its edge, and it is seen empty for the first
-  time. Its three circles and three sparks are unchanged.
+- **The relay's own black hole** (`shell.ts`): dots and stars behind it are bent
+  around its edge, and it is seen empty for the first time. What changed at its
+  circles, which the owner calls perfect:
+  - the glowing ring keeps its size and colour, but its light is new: the bright
+    side fades instead of ending in two cuts, fine strands run along it, and it is
+    2.8 px wide all around (before: 2.4, and 3.4 on the bright side). While it
+    swallows our copy it burns brighter;
+  - the ring of the small closed hole likewise: 1.9 px all around (before: 1.6, and
+    2.2 on the bright side), with fewer strands;
+  - the two dashed circles are as before while the relay is open. While our copy
+    falls the core is drawn at .62 of its size, and there they are brighter (alpha
+    .42 and .27 instead of .13 and .07);
+  - the three sparks around the small hole are as before.
+  - The way back: `drawHorizon`, `drawSingularity` and `glowArc` from `c6000fb`, and
+    no `.core.empty .ring`.
 - Fonts come from our own site; the page makes no request to a third party.
 - Small text is larger and has more contrast. On short windows the whole terminal
   fits into the first view.
@@ -44,7 +56,10 @@ Branch `feat/landing-polish` from `c6000fb`. Not merged, not deployed.
   after about two seconds and the page then runs at 66 fps (the page before: 24).
 - Journey on a CPU slowed down six times, phone size: 34 to 100 fps, section 05 54 to
   58 (the page before: 28 to 46).
-- A second message after a reply, scrolling back and forth, the skip button.
+- A second message after a reply; the skip button.
+- Turning around in the middle of section 05, going on again and jumping out of it,
+  for the message and for the reply, at desktop and phone size: every state as in
+  the first pass, and nothing of the scene stays visible outside it.
 
 ## Not checked
 

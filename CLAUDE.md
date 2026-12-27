@@ -37,9 +37,10 @@ The Umbra PWA + backend live in the main repo — never touch `/` on the VM.
   `landing.css` (100vh + 700vh × `LEN`).
 - A reply runs `p` backwards and meets both stretches on Bob's side. Captions take
   another range then (`data-reply`), and `.there` / `.back` swap the names.
-- The relay's black hole is the owner's favourite: the glowing ring, the two dashed
-  circles inside it (`.ring.r1`, `.r2`) and the three sparks around the small one
-  stay as they are. The ray-traced one belongs to the outro only.
+- The relay's black hole is the owner's favourite, "3 circles around it are perfect":
+  the glowing ring and the two dashed ones inside it (`.ring.r1`, `.r2`); the small
+  one has three sparks. Before a change to how they look, show him before and after.
+  The ray-traced one belongs to the outro only.
 - Slow phones: draw many small things through `makeSpecks()` (few strokes), turned
   letters from the stamp sheet in `handover.ts`, text through `write()`, and read
   sizes before the first write of a frame. One fill per dot and one `fillText` per
