@@ -1,13 +1,20 @@
 // Shared math + canvas helpers for the landing page.
 export interface Pt { x: number; y: number }
 
-export const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+export const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a), 0, 1);
 export const ease = (t: number) => t * t * (3 - 2 * t);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const rnd = (s: string) => s[(Math.random() * s.length) | 0];
 export const fake = (n: number) => Array.from({ length: n }, () => rnd(B64)).join('');
+/** The first `n` characters of a sealed body as our server gets it: a version
+ *  byte 0x01, which base64url writes as "A" and one of sixteen letters, then
+ *  noise. No prefix tells what is inside. */
+export const envelope = (n: number) => `A${rnd('QRSTUVWXYZabcdef')}${fake(n - 2)}`;
+/** WebGL2, or null: also where only the processor could draw it, too slowly. */
+export const webgl = (canvas: HTMLCanvasElement, options?: WebGLContextAttributes) =>
+  canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true, ...options });
 export const bez = (p1: Pt, cp: Pt, p2: Pt, t: number): Pt => {
   const q = 1 - t;
   return {

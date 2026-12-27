@@ -47,7 +47,7 @@ export function initContact(root: HTMLElement) {
       } else {
         msg.value = '';
         reply.value = '';
-        setStatus('Sent · sealed away ✓', 'ok');
+        setStatus('Sent ✓ thank you', 'ok');
       }
     } catch {
       setStatus('Failed — try again later', 'err');

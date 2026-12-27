@@ -1,11 +1,16 @@
-// Hero: rotating fibonacci dot-sphere with 3D connection arcs.
+// Hero: rotating fibonacci dot-sphere with 3D connection arcs. The dots are the
+// sealed bytes from the terminal, drawn by planet.ts; this file owns the motion,
+// the stars and the arcs, and 850 plain dots where planet.ts cannot draw.
 // Drag to rotate (inertia, auto-spin resumes). Ctrl+scroll to zoom — plain
 // scroll keeps scrolling the page (embedded-map convention; Lenis ignores
 // ctrl+wheel, so the two never fight).
-import { clamp, drawStars, fit, lerp, makeStars, rafOnScreen } from './util';
+import { makePlanet } from './planet';
+import { BLOB_BYTES } from './seal';
+import { clamp, drawStars, ease, fit, lerp, makeStars, rafOnScreen } from './util';
 
 export function initGlobe(canvas: HTMLCanvasElement) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;   // the hint names a wheel and ctrl
   let ctx = fit(canvas);
   let W = canvas.clientWidth, H = canvas.clientHeight;
   const refit = () => { ctx = fit(canvas); W = canvas.clientWidth; H = canvas.clientHeight; stars = makeStars(W, H, 240); if (reduce) draw(); };
@@ -26,7 +31,24 @@ export function initGlobe(canvas: HTMLCanvasElement) {
   let stars = makeStars(W, H, 240);
   const F = 2.6;
 
+  const planet = makePlanet(canvas, reduce);
+  // only drawn while the key is held: how many of the dots are text, and where
+  // the terminal begins, because on narrow screens the planet fills the room above
+  const terminal = canvas.parentElement!.querySelector<HTMLElement>('.enc')!;
+  let openBytes = 0, room = 0;
+  document.addEventListener('fp:sealed', (e) => {
+    planet?.show((e as CustomEvent<Uint8Array>).detail);
+    if (reduce) draw();
+  });
+  document.addEventListener('fp:key', (e) => {
+    const bytes = (e as CustomEvent<number | null>).detail;   // null: the key is let go
+    if (bytes !== null) { openBytes = bytes; room = terminal.offsetTop; }
+    planet?.hold(bytes !== null, openBytes);
+    if (reduce) draw();
+  });
+
   let ang = 0, tilt = 0.38, zoom = 1, vel = 0, lastT = performance.now();
+  let lean = tilt;   // the tilt on screen: the held key turns the pole with the text to the front
   let dragging = false, px0 = 0, py0 = 0, interacted = false;
   const geo = { cx: 0, cy: 0, R: 1 };
   const over = (e: { clientX: number; clientY: number }) => {
@@ -59,7 +81,7 @@ export function initGlobe(canvas: HTMLCanvasElement) {
   function proj(v: [number, number, number], R: number, cx: number, cy: number) {
     const [x, y, z] = v;
     const xr = x * Math.cos(ang) + z * Math.sin(ang), zr = -x * Math.sin(ang) + z * Math.cos(ang);
-    const yr = y * Math.cos(tilt) - zr * Math.sin(tilt), zt = y * Math.sin(tilt) + zr * Math.cos(tilt);
+    const yr = y * Math.cos(lean) - zr * Math.sin(lean), zt = y * Math.sin(lean) + zr * Math.cos(lean);
     const s = F / (F + zt);
     return { x: cx + xr * R * s, y: cy + yr * R * s, z: zt };
   }
@@ -75,16 +97,30 @@ export function initGlobe(canvas: HTMLCanvasElement) {
   function draw() {
     const now = performance.now(), t = reduce ? 0 : now / 1000, dt = Math.min(50, now - lastT);
     lastT = now;
+    planet?.turnKey(dt);
     if (!dragging) { vel *= 0.94; ang += vel + (reduce ? 0 : 0.00012 * dt); }
-    const R = Math.min(W, H) * 0.36 * zoom, cx = W * 0.7, cy = H * 0.52;
+    // Narrow screens: there the planet lies behind the text instead of beside
+    // it, so it waits dimmed in the corner and comes forward, over the space the
+    // text leaves (CSS), while the key is held.
+    const behind = W < 1000, navH = 71;
+    const open = planet ? ease(planet.key) : 0;
+    lean = lerp(tilt, 1.46, open);
+    const R = zoom * (behind
+      ? lerp(Math.min(W * 0.44, 300), Math.min(W * 0.4, (room - navH) * 0.44), open)
+      : Math.min(W * 0.25, H * 0.38));
+    const cx = W * (behind ? lerp(0.96, 0.5, open) : 0.72);
+    const cy = behind ? lerp(160, navH + (room - navH) / 2, open) : H * 0.5;
+    const dim = behind ? lerp(0.36, 1, open) : 1;
     geo.cx = cx; geo.cy = cy; geo.R = R;
     ctx.clearRect(0, 0, W, H);
     drawStars(ctx, stars, t, '190,220,240', 16);
+    ctx.globalAlpha = dim * (1 - open);
     const g = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.6);
     g.addColorStop(0, 'rgba(60,120,160,.10)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(cx - R * 1.7, cy - R * 1.7, R * 3.4, R * 3.4);
     const zs = Math.pow(zoom, 0.7);
-    for (const v of pts) {
+    if (planet) planet.draw({ x: cx, y: cy, r: R, spin: ang, tilt: lean, dim });
+    else for (const v of pts) {
       const p = proj(v, R, cx, cy);
       const a = Math.max(0, 0.95 - (p.z + 1) * 0.5);
       if (a <= 0.02) continue;
@@ -107,10 +143,20 @@ export function initGlobe(canvas: HTMLCanvasElement) {
       ctx.fillStyle = `rgba(214,240,255,${hp.z < 0 ? 0.95 : 0.35})`;
       ctx.shadowColor = 'rgba(143,216,255,.9)'; ctx.shadowBlur = 9; ctx.fill(); ctx.shadowBlur = 0;
     }
-    if (!interacted) {
+    ctx.globalAlpha = 1;
+    if (open > 0.5) {
+      const pole = proj([0, -1, 0], R, cx, cy);
+      ctx.font = '13px IBM Plex Mono'; ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(255,217,138,${2 * open - 1})`;
+      // the lit dots fill a cap of the sphere; the words go under it
+      ctx.fillText('your words', cx, pole.y + R * 1.55 * Math.sqrt(4 * openBytes / BLOB_BYTES) + 26);
+      ctx.fillStyle = `rgba(169,188,203,${2 * open - 1})`;
+      ctx.fillText('padding', cx, cy + R * 0.72);
+      ctx.textAlign = 'left';
+    } else if (!interacted && mouse && !behind) {
       ctx.font = '10px IBM Plex Mono'; ctx.textAlign = 'center';
       ctx.fillStyle = `rgba(143,216,255,${reduce ? 0.45 : 0.35 + 0.2 * Math.sin(now / 500)})`;
-      ctx.fillText('drag to rotate · ctrl+scroll to zoom', cx, Math.min(H - 16, cy + R + 28));
+      ctx.fillText('drag to rotate · ctrl+scroll to zoom', cx, Math.min(H - 16, cy + R * 1.09 + 26));
       ctx.textAlign = 'left';
     }
   }

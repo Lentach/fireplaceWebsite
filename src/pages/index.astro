@@ -1,6 +1,33 @@
 ---
+import '@fontsource/archivo/500.css';
+import '@fontsource/archivo/700.css';
+import '@fontsource/archivo/900.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import archivo900 from '@fontsource/archivo/files/archivo-latin-900-normal.woff2?url';
+import plex400 from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
 import '../styles/landing.css';
+
 const app = 'https://fireplace.ignorelist.com/';
+
+// Every line is a fact about the server: docs/METADATA.md in Lentach/Umbra.
+const unseen = [
+  ['A message', 'the door code is 4471', 'AXk3jdO0A9vqpvj6S8zZtDdAtlSZRQXVlkmkTqVj3Ivs6oz-bwZzjGEG1Afk…'],
+  ['How long it is', '21 characters', '16,384 bytes. Every message is.'],
+  ['Who wrote it', 'Bob, to Kate', 'there is no sender field'],
+  ['When it was read', '08:12 ✓✓', 'sealed, like the message'],
+  ['A photo', 'beach.jpg, 2.1 MB', 'a sealed block, size rounded up'],
+  ['Your phone number', 'yours', 'never asked'],
+];
+const held = [
+  ['Your name', 'kate#4821', 'kate#4821, and your “about” line'],
+  ['Your password', '••••••••••', 'a hash of it'],
+  ['Your contacts', 'Bob, Tom, Mum', 'a copy locked with your password, so your next phone finds them'],
+  ['Your phone', 'in your pocket', 'its public keys, and an address to wake it'],
+  ['A link you send', 'a page you like', 'its address, when the browser version asks us for the preview'],
+  ['What is on its way', 'not here yet', 'messages until delivered, 31 days at most; attachments 15 days'],
+];
+const keypad = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ']];
 ---
 <!doctype html>
 <html lang="en">
@@ -11,27 +38,26 @@ const app = 'https://fireplace.ignorelist.com/';
        it for manual pinch, so accessibility zoom still works. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=resizes-visual" />
   <title>Umbra — messages only two people can read</title>
-  <meta name="description" content="End-to-end encrypted chat. Signal protocol on every message, delete removes both sides. Follow one message end to end and see exactly what our server sees: nothing readable." />
+  <meta name="description" content="End-to-end encrypted chat without a phone number or an email address. Follow one message from phone to phone and see exactly what our server gets: noise." />
   <meta property="og:title" content="Umbra — messages only two people can read" />
-  <meta property="og:description" content="E2E encrypted chat built by one guy. Follow one message end to end — including the only stop we own." />
+  <meta property="og:description" content="Encrypted chat built by one guy. No phone number, no email. Follow one message end to end — including the only stop we own." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://fireplace.ignorelist.com/welcome/" />
-  <meta property="og:image" content="https://fireplace.ignorelist.com/welcome/og.png" />
+  <meta property="og:image" content="https://fireplace.ignorelist.com/welcome/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Umbra — follow one encrypted message from a phone, through the relay we run, to the other phone." />
+  <meta property="og:image:alt" content="A glowing black hole over the words: Umbra, messages only two people can read." />
   <meta property="og:site_name" content="Umbra" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Umbra — messages only two people can read" />
-  <meta name="twitter:description" content="E2E encrypted chat built by one guy. Follow one message end to end — including the only stop we own." />
-  <meta name="twitter:image" content="https://fireplace.ignorelist.com/welcome/og.png" />
-  <meta name="twitter:image:alt" content="Umbra — an encrypted message travels from one phone to another across a relay that can't read it." />
+  <meta name="twitter:description" content="Encrypted chat built by one guy. No phone number, no email. Follow one message end to end — including the only stop we own." />
+  <meta name="twitter:image" content="https://fireplace.ignorelist.com/welcome/og.jpg" />
+  <meta name="twitter:image:alt" content="A glowing black hole over the words: Umbra, messages only two people can read." />
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://fireplace.ignorelist.com/welcome/" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preload" href={archivo900} as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={plex400} as="font" type="font/woff2" crossorigin />
 </head>
 <body>
 <div class="grain"></div>
@@ -40,7 +66,8 @@ const app = 'https://fireplace.ignorelist.com/';
   <button class="mark" type="button" title="Refresh">UMBRA</button>
   <div class="links">
     <a href="#journey">How it works</a>
-    <a href="#features">Privacy</a>
+    <a href="#ledger">What we see</a>
+    <a href="#features">The app</a>
     <a class="cta" href={app} target="_blank" rel="noopener noreferrer">Open app</a>
   </div>
 </nav>
@@ -57,12 +84,13 @@ const app = 'https://fireplace.ignorelist.com/';
 <section class="hero">
   <canvas></canvas>
   <div class="content">
-    <p class="tag">E2E encrypted chat · sealed on your device · your words never reach us readable</p>
+    <p class="tag">End-to-end encrypted chat</p>
     <h1>Messages only<br /><span>two people</span><br />can read.</h1>
-    <p class="sub">Every message is sealed on your device with the Signal protocol before it touches the network. Our server relays ciphertext between the people you trust — and understands none of it.</p>
+    <p class="sub">Pick a name. No phone number, no email. Everything you send is sealed before it leaves, and our server can't read a word of it.</p>
+    <a class="btn" href={app} target="_blank" rel="noopener noreferrer">Open Umbra</a>
     <div class="enc" data-encrypt></div>
+    <span class="scroll-cue">scroll — follow one message ↓</span>
   </div>
-  <span class="scroll-cue">scroll — follow one message ↓</span>
 </section>
 
 <!-- ============ THE JOURNEY ============ -->
@@ -158,30 +186,30 @@ const app = 'https://fireplace.ignorelist.com/';
       <h2>Sent. But not<br />like the others.</h2>
       <p>Before Bob's message touches any network, something happens right here on his device.</p>
     </div>
-    <div class="cap" data-a="0.13" data-b="0.25">
+    <div class="cap roomy" data-a="0.13" data-b="0.25">
       <span class="num">02 / SEALED</span>
       <h2>Encrypted where<br />it was written.</h2>
-      <p>Signal double-ratchet. A fresh key for every message. The "3:" envelope is all that survives — and the key stays on his phone.</p>
+      <p>Signal protocol, a fresh key for every message. Then a second seal packs it into exactly 16 KB: "hi" and a love letter leave the phone the same size.</p>
     </div>
     <div class="cap" data-a="0.28" data-b="0.42">
       <span class="num">03 / IN TRANSIT</span>
       <h2>Ciphertext,<br />inside TLS.</h2>
-      <p>Two layers of locks cross the wire. Anyone listening — provider, wifi, anyone — records noise.</p>
+      <p>Sealed twice, then sent through TLS. Anyone listening — provider, wifi, anyone — records noise.</p>
     </div>
     <div class="cap" data-a="0.44" data-b="0.64">
       <span class="num">04 / THE RELAY MACHINE</span>
       <h2>In sealed.<br />Out sealed.</h2>
-      <p>Our machine shuffles envelopes, never opens them. Every row in its window looks exactly like Bob's: ciphertext and routing metadata. No key exists here — nothing to read, leak, sell, or subpoena.</p>
+      <p>Our machine never opens an envelope. It stores a random address and 16 KB of noise. No sender, no key. Only this page knows which row is Bob's.</p>
     </div>
     <div class="cap" data-a="0.67" data-b="0.81">
       <span class="num">05 / RELAYED</span>
       <h2>We pass the letter.<br />Still sealed.</h2>
-      <p>The envelope moves the instant Kate is reachable. We keep ciphertext for delivery — never a readable word.</p>
+      <p>The envelope moves the instant Kate is reachable. Once her phone has it, our copy is deleted.</p>
     </div>
     <div class="cap" data-a="0.84" data-b="0.955">
       <span class="num">06 / UNSEALED</span>
       <h2>Only Kate's phone<br />can do this.</h2>
-      <p>Kate's device holds the only matching key in existence. The ratchet turns, the seal opens — and it lands on her screen.</p>
+      <p>The key was made on her phone and never left it. The seal opens — and it lands on her screen.</p>
     </div>
     <div class="cap turn" data-a="0.955" data-b="1.2">
       <span class="num">07 / KATE'S TURN</span>
@@ -202,45 +230,108 @@ const app = 'https://fireplace.ignorelist.com/';
   </div>
 </section>
 
-<!-- ============ LIGHT ZONE ============ -->
-<div id="lightZone">
-  <div class="bridge"></div>
-  <section class="features" id="features">
-    <h2>Private by construction,<br /><span>not by promise.</span></h2>
-    <div class="grid">
-      <div class="card">
-        <span class="k">Sealed</span>
-        <h3>Signal protocol, every message</h3>
-        <p>Double-ratchet end-to-end encryption by default — there is no unencrypted mode. Keys are generated and stay on your device; the server never sees them.</p>
-      </div>
-      <div class="card">
-        <span class="k">Blind</span>
-        <h3>A server that knows nothing</h3>
-        <p>Our relay stores sealed envelopes and routing metadata — your words cross it unreadable. No ads, no analytics resale, no "partners". Even our backups can't read your messages.</p>
-      </div>
-      <div class="card">
-        <span class="k">Ephemeral</span>
-        <h3>Deleting actually deletes</h3>
-        <p>Delete for everyone removes the message on both sides — server included. Edit window of 15 minutes, re-encrypted end-to-end like everything else.</p>
-      </div>
-      <div class="card">
-        <span class="k">Vanishing</span>
-        <h3>Anti-Quantum Notes</h3>
-        <p>Send a message that lives nowhere readable. It's sealed on your device, and the key to open it rides only inside the link — never across our server. The note opens exactly once, then burns; left unread, it self-destructs on a timer you set (1–24h), taking the chat message with it.</p>
-      </div>
+<!-- ============ LEDGER: the same facts from both ends ============ -->
+<div class="bridge"></div>
+<section class="ledger" id="ledger">
+  <h2>You see the conversation.<br /><span>We see noise.</span></h2>
+  <div class="book" role="table" aria-label="What is on your phone and what is on our server">
+    <div class="line head" role="row">
+      <span role="columnheader"></span><span role="columnheader">On your phone</span><span role="columnheader">On our server</span>
     </div>
-  </section>
-  <section class="ledger">
-    <div class="strip">
-      <span>message text: <b>ciphertext only</b></span>
-      <span><b>E2E</b> on by default</span>
-      <span>delete removes <b>both sides</b></span>
-      <span>keys <b>never leave</b> your device</span>
-      <span>secret notes <b>burn on read</b></span>
-      <span>built by <b>one guy</b></span>
+    {unseen.map(([what, phone, server]) => (
+      <div class="line" role="row">
+        <span class="what" role="rowheader">{what}</span><span role="cell">{phone}</span><span class="server-side" role="cell" data-seal>{server}</span>
+      </div>
+    ))}
+    <div class="line head held" role="row">
+      <span role="columnheader">And this we do have</span><span role="columnheader">On your phone</span><span role="columnheader">On our server</span>
     </div>
-  </section>
-</div>
+    {held.map(([what, phone, server]) => (
+      <div class="line held" role="row">
+        <span class="what" role="rowheader">{what}</span><span role="cell">{phone}</span><span class="server-side" role="cell">{server}</span>
+      </div>
+    ))}
+  </div>
+</section>
+
+<!-- ============ THE APP: close-ups drawn from its real screens ============ -->
+<section class="features" id="features">
+  <h2>And the app has<br /><span>good manners.</span></h2>
+  <div class="grid">
+    <article class="card tall">
+      <div class="ui join" aria-hidden="true">
+        <b class="ui-mark">UMBRA</b>
+        <span class="ui-tagline">Messages only two people can read</span>
+        <div class="ui-form">
+          <div class="ui-tabs"><span>LOGIN</span><span class="on">REGISTER</span></div>
+          <div class="ui-field"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/></svg>kate<i></i></div>
+          <div class="ui-field"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>••••••••••</div>
+          <div class="ui-button">Create Account</div>
+        </div>
+        <div class="ui-ghosts"><s>Phone number</s><s>Email</s></div>
+      </div>
+      <h3>It never asks for your number.</h3>
+      <p>A name and a password, that is the whole sign-up. Umbra doesn't look into your contacts either. Save your 12 words, and you can set a new password if you ever forget it.</p>
+    </article>
+    <article class="card wide" data-in>
+      <div class="ui photo" aria-hidden="true">
+        <svg class="shot" viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1d36"/><stop offset=".55" stop-color="#2d5576"/><stop offset="1" stop-color="#f0b377"/></linearGradient>
+            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9835f"/><stop offset=".25" stop-color="#28506d"/><stop offset="1" stop-color="#0a1a2c"/></linearGradient>
+          </defs>
+          <rect width="240" height="112" fill="url(#sky)"/>
+          <circle cx="160" cy="98" r="19" fill="#ffe2b0"/>
+          <rect y="112" width="240" height="68" fill="url(#sea)"/>
+          <path d="M141 118h38M146 126h28M150 135h20M154 145h12" stroke="#ffd9a3" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
+          <path d="M0 112V86c18-9 34-4 47 4 14 8 24 17 40 22z" fill="#0a1522"/>
+          <path d="M40 88V62h7v28zM38 62h11l-5.5-7z" fill="#0a1522"/>
+        </svg>
+        <ul class="exif">
+          <li><span>place</span><s>48.3367, -4.6142</s></li>
+          <li><span>taken</span><s>Sat 20:41:07</s></li>
+          <li><span>camera</span><s>Pixel 8, 6.9 mm</s></li>
+          <li class="left"><span>sent</span>the picture</li>
+        </ul>
+      </div>
+      <h3>It forgets where you took the photo.</h3>
+      <p>Place, time and camera model are cut out of photos and videos before they are sealed (JPEG, PNG, WebP, MP4).</p>
+    </article>
+    <article class="card">
+      <div class="ui lockscreen" aria-hidden="true">
+        <b class="ui-clock">08:12</b>
+        <div class="ui-note"><span class="hex"></span><div><b>Umbra</b><small>now</small><p>You have a new message</p></div></div>
+      </div>
+      <h3>It doesn't gossip on your lock screen.</h3>
+      <p>The notification says a message came. Not who wrote, not what. Google, which delivers it, is told no more than that.</p>
+    </article>
+    <article class="card">
+      <div class="ui fuse" aria-hidden="true">
+        <div class="ui-bubble them">where's the spare key?</div>
+        <div class="ui-bubble me burning">under the blue pot<span><svg viewBox="0 0 24 24"><path class="rim" d="M12 2 20.66 7V17L12 22 3.34 17V7z"/><path class="bars" pathLength="6" d="M12 2 20.66 7V17L12 22 3.34 17V7z"/><path class="coal" d="M12 7.8 15.64 9.9V14.1L12 16.2 8.36 14.1V9.9z"/></svg>08:12 ✓✓</span></div>
+      </div>
+      <h3>It lets go.</h3>
+      <p>Give a chat a timer, from five seconds to thirty days. The clock starts once a message is read; unread, it goes after a day.</p>
+    </article>
+    <article class="card wide">
+      <div class="ui once" aria-hidden="true">
+        <div class="ui-once-card"><span class="ui-seal"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg></span><div><b>One-time note</b><span>One-time read · Tap to open</span><em>Self-destructs in 5h 59m</em></div></div>
+        <div class="ui-link"><span>/note/7f3c9a41…<small>the sealed note, on our server</small></span><b>#9vQx2mKt0e…<small>the key, only in the link</small></b></div>
+      </div>
+      <h3>It can say a thing just once.</h3>
+      <p>A one-time note is never saved in the chat. The key is part of the link, so share it only with the person it is for. It opens at most once, and after 1 to 24 hours not at all.</p>
+    </article>
+    <article class="card">
+      <div class="ui keypad" aria-hidden="true">
+        <div class="ui-dots">{[1, 1, 1, 1, 0, 0].map((on) => <span class:list={['hex', { on }]}></span>)}</div>
+        <div class="ui-keys">{keypad.map(([n, letters]) => <span class="hex"><b>{n}<small>{letters}</small></b></span>)}</div>
+      </div>
+      <h3>It locks behind itself.</h3>
+      <p>Set a code and Umbra asks for it when you come back. An unlocked phone is not an open chat.</p>
+    </article>
+  </div>
+  <p class="also"><b>Also aboard</b> voice notes · videos · files up to 20 MB · reactions · replies · pins · 15 minutes to edit · delete for both · GIFs, once you switch them on · six looks · English and Polish</p>
+</section>
 <div class="bridge-up"></div>
 
 <!-- ============ OUTRO ============ -->
@@ -250,7 +341,8 @@ const app = 'https://fireplace.ignorelist.com/';
     <span class="kick"><span class="kdot"></span> relay nº1 · still humming</span>
     <h2>That's the whole story.<br /><span>We're just the courier.</span></h2>
     <a class="cta" href={app} target="_blank" rel="noopener noreferrer"><span class="slit" aria-hidden="true"></span>Open Umbra</a>
-    <p class="fine">runs in your browser · installs as an app · free</p>
+    <p class="fine">free · no ads · built by one guy</p>
+    <p class="nerd">Drawn live: every pixel follows one ray of light around the hole, bent the way Einstein said.</p>
   </div>
 </section>
 
@@ -265,7 +357,7 @@ const app = 'https://fireplace.ignorelist.com/';
       placeholder="questions, bugs, ideas — this lands with the one guy who built it"></textarea>
     <div class="c-row">
       <input id="contact-reply" type="text" maxlength="320" autocomplete="email"
-        placeholder="reply-to (optional — email or @handle)" />
+        aria-label="Reply to: email or name#1234, optional" placeholder="email or name#1234, optional" />
       <button class="c-send" type="button">Send</button>
     </div>
     <input class="c-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />

@@ -9,7 +9,7 @@
 //
 // Mid-page integration: no scroll lock. Sending is interactive at the top of
 // the section; if the visitor just keeps scrolling, the message auto-sends.
-import { autoGrow, B64, bez, clamp, drawStars, ease, fake, fit, lerp, makeStars, rectC, ring, rnd, seg, type Pt } from './util';
+import { autoGrow, B64, bez, clamp, drawStars, ease, envelope, fake, fit, lerp, makeStars, rectC, ring, rnd, seg, type Pt } from './util';
 import { drawHorizon, drawPorts, drawSingularity, makeShell } from './shell';
 
 declare global {
@@ -17,6 +17,14 @@ declare global {
 }
 
 const DEFAULT_MSG = 'sending very sensitive data — safe here';
+
+// Every message leaves in the same envelope, because the app pads each one to
+// 16,384 bytes: a short text grows into the capsule, a long one shrinks into
+// it. 84 characters are three full lines of 28, or four of 21 where a wider
+// capsule would leave the screen on the arc (6px each, plus padding and border).
+const CAPSULE_CHARS = 84;
+const CAPSULE_W = 191, CAPSULE_W_MOBILE = 149;
+const ROW_CHARS = 60;
 
 /* ---- symmetric timeline (p ranges) ----
    The relay act owns ~23% of the track (owner-tuned: doubled first, then
@@ -47,10 +55,12 @@ export function initJourney(section: HTMLElement) {
   let stars = makeStars(W, H, 240);
   const trail: Pt[] = [];
   let sent = false, landed = false, plain = '';
+  let plainChars: string[] = [];   // by code point: an emoji is one character here
   let dir: 1 | -1 = 1;   // the traveler's direction: 1 you→her, -1 her reply→you
   let raw0 = 0;      // raw scroll progress at the moment of send — p normalizes over the remainder
   let lastRaw = 0;
   let cipherChars: string[] = [];
+  let bubbleW = 0;   // the sent bubble's width: the traveler leaves and lands with it
   let spans: HTMLSpanElement[] = [], sealAt: number[] = [], openAt: number[] = [];
   let sentMeta: HTMLElement | null = null, landedBubble: HTMLElement | null = null;
   let sentBubble: HTMLElement | null = null;
@@ -195,13 +205,11 @@ export function initJourney(section: HTMLElement) {
   }
 
   /* machine window stream — uniform speed + even spacing: a queue, no lapping.
-     Each row periodically "refreshes" with a NEW envelope: fresh timestamp +
+     Each row periodically "refreshes" with a NEW envelope: fresh address +
      a staggered hero-style re-scramble. The machine never rewrites anything —
-     the slot just shows the next arrival. The visitor's own row stays frozen. */
-  const stamp = () => {
-    const hh = 8 + ((Math.random() * 2) | 0), mm = (Math.random() * 60) | 0, ss = (Math.random() * 60) | 0;
-    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-  };
+     the slot just shows the next arrival. The visitor's own row stays frozen.
+     A row is what the server's table holds: the queue's random address and the
+     sealed body. It keeps no sender and no time finer than the day. */
   type Cell = { el: HTMLSpanElement; final: string; settleAt: number };
   const streamRows: { el: HTMLElement; idx: number; tEl: HTMLSpanElement; cells: Cell[]; nextAt: number }[] = [];
   const STREAM_SP = 14;
@@ -212,13 +220,11 @@ export function initJourney(section: HTMLElement) {
       const el = document.createElement('div');
       el.className = 'sv-row';
       const tEl = document.createElement('span');
-      tEl.className = 't'; tEl.textContent = stamp();
+      tEl.className = 't'; tEl.textContent = fake(8);
       el.appendChild(tEl);
-      const prefix = Math.random() < 0.8 ? '2:' : '3:';
       const cells: Cell[] = [];
-      for (let c = 0; c < 60; c++) {
+      for (const final of envelope(ROW_CHARS)) {
         const s = document.createElement('span');
-        const final = c < 2 ? prefix[c] : rnd(B64);
         s.textContent = final;
         el.appendChild(s);
         cells.push({ el: s, final, settleAt: 0 });
@@ -356,27 +362,44 @@ export function initJourney(section: HTMLElement) {
   const dockedR = () => sent && pOf() >= 0.95;
 
   /* the traveler carries whatever was sent LAST, in either direction */
-  function buildTraveler(prefix: string, ts: string) {
-    const total = 2 + Math.ceil(plain.length * 4 / 3) + 10;
-    cipherChars = Array.from({ length: total }, (_, i) => i < 2 ? prefix[i] : rnd(B64));
-    const tr = $('.traveler');
+  function buildTraveler() {
+    plainChars = Array.from(plain);
+    cipherChars = [...envelope(CAPSULE_CHARS)];
     // same wrap width as the real bubble → the detaching copy is its twin
-    tr.style.maxWidth = `${sentBubble!.offsetWidth}px`;
+    bubbleW = sentBubble!.offsetWidth;
+    const tr = $('.traveler');
     tr.innerHTML = ''; spans = []; sealAt = []; openAt = [];
-    for (let i = 0; i < total; i++) {
+    for (let i = 0; i < Math.max(plainChars.length, CAPSULE_CHARS); i++) {
       const el = document.createElement('span');
-      if (i < plain.length) el.textContent = plain[i];
-      else { el.textContent = cipherChars[i]; el.className = 'x'; }
       tr.appendChild(el); spans.push(el);
       sealAt.push(0.15 + 0.09 * Math.random());   // scramble inside the seal hold
       openAt.push(0.84 + 0.09 * Math.random());   // unscramble inside the unseal hold — same dynamics
     }
-    // clamped AND padded to the ambient rows' 60 chars so it blends into the
-    // queue no matter the message length — only the "yours →" tag gives it away
-    $('.sv-row.mine').innerHTML = `<span class="t">${ts}</span>${(cipherChars.join('') + fake(60)).slice(0, 60)}`;
+    paintTraveler(0);
+    // as long as the ambient rows, so it blends into the queue — only the
+    // "yours →" tag gives it away
+    $('.sv-row.mine').innerHTML = `<span class="t">${fake(8)}</span>${cipherChars.slice(0, ROW_CHARS).join('')}`;
     // the giveaway tag names the real sender and points the way this journey
     // flows: forward Bob→Kate (→, left of the row), reply Kate→Bob (←, right)
     $('.mine-tag').textContent = dir === 1 ? "Bob's →" : "← Kate's";
+  }
+
+  /* the traveler's text and width at p: the bubble eases into the capsule
+     while it seals and back while it opens. Seal and unseal share the same
+     staggered mechanics; a character neither side has is hidden. */
+  function paintTraveler(p: number) {
+    const sealing = ease(seg(p, 0.15, 0.24)) * (1 - ease(seg(p, 0.84, 0.93)));
+    $('.traveler').style.maxWidth = `${lerp(bubbleW, W < 1000 ? CAPSULE_W_MOBILE : CAPSULE_W, sealing)}px`;
+    for (let i = 0; i < spans.length; i++) {
+      const el = spans[i];
+      const sealed = p >= sealAt[i] && p < openAt[i];
+      const text = (sealed ? cipherChars : plainChars)[i];
+      const hot = sealed
+        ? Math.abs(p - sealAt[i]) < 0.015 || Math.abs(p - openAt[i]) < 0.015
+        : p > 0.5 && Math.abs(p - openAt[i]) < 0.02;
+      el.className = text === undefined ? 'x' : hot ? 'hot' : '';
+      el.textContent = text ?? '';
+    }
   }
 
   // like a real chat the thread STACKS: the oldest bubbles fall away the
@@ -410,7 +433,7 @@ export function initJourney(section: HTMLElement) {
     sentBubble.appendChild(sentMeta);
     stack($('.sender-msgs'), sentBubble);
 
-    buildTraveler('3:', '08:12:03');
+    buildTraveler();
 
     landedBubble = document.createElement('div');
     landedBubble.className = 'm them landing';
@@ -442,7 +465,7 @@ export function initJourney(section: HTMLElement) {
     sentBubble.appendChild(sentMeta);
     stack($('.recipient-msgs'), sentBubble);
 
-    buildTraveler('2:', '08:13:07');  // in-session ratchet envelope, not a PreKey one
+    buildTraveler();
 
     landedBubble = document.createElement('div');
     landedBubble.className = 'm them landing';
@@ -609,7 +632,7 @@ export function initJourney(section: HTMLElement) {
       // slot refresh: a NEW envelope takes the row — fresh stamp, staggered scramble
       if (!reduce && now >= r.nextAt) {
         r.nextAt = now + 2500 + Math.random() * 6000;
-        r.tEl.textContent = stamp();
+        r.tEl.textContent = fake(8);
         for (let c = 2; c < r.cells.length; c++) {
           r.cells[c].final = rnd(B64);
           r.cells[c].settleAt = now + 120 + Math.random() * 520;
@@ -784,6 +807,7 @@ export function initJourney(section: HTMLElement) {
 
     /* traveler — symmetric two-act structure */
     const tr = $('.traveler');
+    paintTraveler(p);   // before anything reads its size this frame
     let pos: Pt, scale = 1, capsule = false, inside = false;
     // The REAL landing slot: exactly where the next bubble pops in the target
     // thread — one gap below its last child, left-aligned like a them-bubble.
@@ -905,22 +929,6 @@ export function initJourney(section: HTMLElement) {
     ring(ctx, A.intake, seg(p, 0.42, 0.475), 40, '143,216,255');
     ring(ctx, A.outlet, seg(p, 0.615, 0.665), 40, '143,216,255');
     ring(ctx, landSlot, dir === 1 ? seg(p, 0.965, 1) : 1 - seg(p, 0.005, 0.05), 34, '255,217,138');
-
-    /* char states — seal and unseal share the same staggered mechanics */
-    for (let i = 0; i < spans.length; i++) {
-      const el = spans[i];
-      const sealed = p >= sealAt[i] && p < openAt[i];
-      const isGrow = i >= plain.length;
-      if (sealed) {
-        el.className = Math.abs(p - sealAt[i]) < 0.015 || Math.abs(p - openAt[i]) < 0.015 ? 'hot' : '';
-        el.style.display = 'inline'; el.textContent = cipherChars[i];
-      } else if (isGrow) {
-        el.className = 'x'; el.style.display = 'none';
-      } else {
-        el.className = p > 0.5 && Math.abs(p - openAt[i]) < 0.02 ? 'hot' : '';
-        el.style.display = 'inline'; el.textContent = plain[i];
-      }
-    }
 
     for (const c of caps) {
       const a = +c.dataset.a!, b = +c.dataset.b!;

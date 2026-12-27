@@ -1,11 +1,11 @@
 :root {
   --ice: #8fd8ff;
-  --blue: #1d6fd6;
+  --amber: #ffd98a;
   --txt: #eef6fb;
-  --ink: #0b1017;
-  --paper: #f2f5f8;
-  --paper-2: #e8edf2;
-  --txt-light: #14202c;
+  --dim: #a9bccb;    /* running text beside the headlines: 9:1 or more on every ground here */
+  --navy: #0c141f;
+  --line: #1d2a38;
+  --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);   /* the app's shape, 0.866 wide */
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: auto; }
@@ -21,7 +21,7 @@ nav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 40;
   display: flex; align-items: center; justify-content: space-between;
   padding: 18px 5vw; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  background: rgba(0, 0, 0, .35); border-bottom: 1px solid rgba(143, 216, 255, .08);
+  background: rgba(0, 0, 0, .8); border-bottom: 1px solid rgba(143, 216, 255, .08);
   transition: background .35s, border-color .35s;
 }
 nav .mark { font-family: 'Archivo', sans-serif; font-weight: 900; font-size: 15px; letter-spacing: .06em; color: var(--txt); transition: color .35s; cursor: pointer; background: none; border: 0; padding: 0; }
@@ -37,6 +37,8 @@ nav .links a:focus-visible,
 .kb-done:focus-visible,
 .enc-terminal .enc-done:focus-visible,
 .phone .compose button:focus-visible,
+.enc-key:focus-visible,
+.btn:focus-visible,
 .outro .cta:focus-visible {
   outline: 2px solid var(--ice);
   outline-offset: 3px;
@@ -44,50 +46,41 @@ nav .links a:focus-visible,
 }
 
 /* ---------- hero ---------- */
-.hero { position: relative; min-height: 100vh; background: #000; overflow: hidden; }
+.hero { position: relative; background: #000; overflow: hidden; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero .content { position: relative; z-index: 2; max-width: 640px; padding: 20vh 0 10vh 6vw; }
-.hero .tag { font-size: 10px; letter-spacing: .36em; text-transform: uppercase; color: rgba(143, 216, 255, .55); }
-.hero h1 { margin-top: 22px; font-weight: 900; text-transform: uppercase; line-height: .98; font-size: clamp(40px, 5.2vw, 74px); letter-spacing: -.01em; }
+.hero .content {
+  position: relative; z-index: 2; min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: clamp(90px, 12vh, 150px) 6vw 22px;
+}
+.hero .tag { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(143, 216, 255, .85); }
+.hero h1 { margin-top: 16px; font-weight: 900; text-transform: uppercase; line-height: .98; font-size: clamp(40px, min(4.7vw, 9vh), 72px); letter-spacing: -.01em; }
 .hero h1 span { color: var(--ice); }
-.hero .sub { margin-top: 24px; max-width: 44ch; font-size: 13px; line-height: 1.9; color: rgba(238, 246, 251, .55); }
+.hero .sub { margin-top: 20px; max-width: 50ch; font-size: 15px; line-height: 1.7; color: var(--dim); }
+.btn {
+  margin-top: 24px; padding: 14px 24px; font-size: 12.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; text-decoration: none;
+  color: #04121c; background: var(--ice); border: 1px solid var(--ice); transition: background .25s, border-color .25s;
+}
+.btn:hover { background: #b5e5ff; }
 .hero .scroll-cue {
-  position: absolute; z-index: 2; left: 6vw; bottom: 4vh; font-size: 10px; letter-spacing: .3em;
-  text-transform: uppercase; color: rgba(238, 246, 251, .6); animation: cue 2.4s ease-in-out infinite;
+  margin-top: auto; padding-top: 22px; font-size: 11px; letter-spacing: .2em;
+  text-transform: uppercase; color: rgba(238, 246, 251, .7); animation: cue 2.4s ease-in-out infinite;
 }
 @keyframes cue { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(6px) } }
 
-/* encrypt demo card */
+/* encrypt demo: an industrial plaintext port above, what the server stores
+   below. Interactive without looking like a button. */
 .enc {
-  margin-top: 5vh; max-width: 480px; background: rgba(10, 16, 22, .6); border: 1px solid rgba(143, 216, 255, .18);
-  padding: 20px 22px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  margin-top: clamp(18px, 3.5vh, 36px); width: 100%; max-width: 540px; padding: 15px 20px 16px;
+  background: rgba(10, 16, 22, .72); border: 1px solid rgba(143, 216, 255, .18);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
-.enc label { display: block; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; opacity: .5; margin-bottom: 10px; }
-.enc textarea {
-  /* one-line chat box that GROWS as the message wraps (autoGrow sets the
-     height; no manual resize, no inner scrollbar) */
-  display: block; width: 100%; background: transparent; border: none; outline: none; color: inherit;
-  font-family: 'IBM Plex Mono', monospace; font-size: 15px; line-height: 1.5; padding: 6px 0;
-  border-bottom: 1px solid rgba(143, 216, 255, .25); resize: none; overflow: hidden;
-}
-.enc textarea::placeholder { color: rgba(238, 246, 251, .2); }
-.enc .server-line { margin-top: 14px; font-size: 12px; line-height: 1.7; word-break: break-all; }
-.enc .server-tag { font-size: 9px; letter-spacing: .24em; text-transform: uppercase; opacity: .4; display: block; margin-bottom: 4px; }
-.enc .cipher { color: #5f7787; }
-.enc .cipher .hot { color: #aee4ff; text-shadow: 0 0 8px currentColor; }
-
-/* Industrial plaintext input port: unmistakably interactive without adding a
-   conventional CTA to the encryption demonstration. */
-.enc-terminal { padding: 18px 20px 20px; }
-.enc-terminal .enc-label-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 16px;
-  margin-bottom: 9px;
-}
-.enc-terminal .enc-label-row label { margin: 0; color: rgba(143, 216, 255, .72); opacity: 1; }
-.enc-terminal .enc-count { font-size: 8px; letter-spacing: .18em; color: rgba(143, 216, 255, .42); }
-.enc-terminal .enc-port {
-  position: relative; min-height: 46px; display: flex; align-items: center; gap: 9px;
-  padding: 8px 10px; cursor: text;
+.enc-label-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 8px; }
+.enc-label-row label, .enc-tag { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgba(143, 216, 255, .85); }
+.enc-count { font-size: 11px; color: var(--dim); }
+.enc-port {
+  position: relative; min-height: 44px; display: flex; align-items: center; gap: 9px;
+  padding: 7px 10px; cursor: text;
   background:
     linear-gradient(rgba(143,216,255,.28),rgba(143,216,255,.28)) left top/10px 1px no-repeat,
     linear-gradient(rgba(143,216,255,.28),rgba(143,216,255,.28)) left top/1px 8px no-repeat,
@@ -96,32 +89,23 @@ nav .links a:focus-visible,
   border-bottom: 1px solid rgba(143, 216, 255, .3);
   transition: border-color .2s, background-color .2s;
 }
-.enc-terminal .enc-prompt { color: var(--ice); opacity: .68; font-size: 18px; line-height: 1; }
-.enc-terminal .enc-rest-caret {
-  width: 2px; height: 18px; flex: 0 0 auto; margin-right: -5px;
-  background: var(--ice); box-shadow: 0 0 8px rgba(143,216,255,.6);
-  animation: caretblink 1.1s steps(2, start) infinite;
+.enc-port:focus-within { border-bottom-color: var(--ice); background-color: rgba(143,216,255,.025); }
+.enc-prompt { color: var(--ice); opacity: .68; font-size: 18px; line-height: 1; }
+.enc-port:focus-within .enc-prompt { opacity: 1; }
+.enc textarea {
+  /* one-line chat box that GROWS as the message wraps (autoGrow sets the
+     height; no manual resize, no inner scrollbar) */
+  display: block; flex: 1; min-width: 0; padding: 4px 0; background: transparent; border: 0; outline: none; color: inherit;
+  font-family: 'IBM Plex Mono', monospace; font-size: 15px; line-height: 1.5; resize: none; overflow: hidden; caret-color: var(--ice);
 }
-.enc-terminal textarea {
-  flex: 1; width: auto; min-width: 0; padding: 4px 0; border: 0;
-  caret-color: var(--ice);
-}
-.enc-terminal textarea::placeholder { color: rgba(238, 246, 251, .46); }
-.enc-terminal .enc-port:focus-within {
-  border-bottom-color: var(--ice);
-  background-color: rgba(143,216,255,.025);
-}
-.enc-terminal .enc-port:focus-within .enc-rest-caret { visibility: hidden; }
-.enc-terminal .enc-port:focus-within .enc-prompt { opacity: 1; }
-.enc-terminal textarea:focus-visible { outline: none; }
-.enc-terminal.has-value .enc-rest-caret { visibility: hidden; }
+.enc textarea::placeholder { color: rgba(238, 246, 251, .7); }
 /* Done — the only keyboard exit on touch (Enter is swallowed to keep the box
    one line). Hidden until the field is focused; rides the right end of the port. */
 .enc-terminal .enc-done {
   display: none; flex: 0 0 auto; cursor: pointer;
-  font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .16em;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .1em;
   text-transform: uppercase; color: #04121c; background: var(--ice);
-  border: 0; border-radius: 999px; padding: 5px 12px;
+  border: 0; border-radius: 999px; padding: 6px 13px;
 }
 /* touch only — a soft-keyboard exit; a narrow DESKTOP window (mouse) has no
    keyboard to dismiss, so the pill would be noise there. Same coarse-pointer
@@ -129,21 +113,35 @@ nav .links a:focus-visible,
 @media (max-width: 999px) and (pointer: coarse) {
   .enc-terminal .enc-port:focus-within .enc-done { display: inline-flex; }
 }
-.enc-terminal .enc-port-rail {
-  display: flex; justify-content: space-between; align-items: center; gap: 16px;
-  margin-top: 7px; font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
-  color: rgba(143,216,255,.42);
+/* the two ends of the message share one place: the server's, and Kate's while her key is held */
+.enc-ends { margin-top: 14px; display: grid; }
+.enc-ends > * { grid-area: 1 / 1; transition: opacity .3s; }
+.enc.open .server-line, .enc:not(.open) .kate-line { opacity: 0; visibility: hidden; }
+.enc-tag { display: block; }
+.kate-line .enc-tag { color: var(--amber); }
+.opened { margin-top: 9px; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; color: #fff; }
+.padding { margin-top: 7px; font-size: 12px; line-height: 1.55; color: var(--dim); }
+.enc .env { margin-top: 7px; display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 3px 12px; font-size: 12px; line-height: 1.5; }
+.enc dt { color: rgba(143, 216, 255, .62); }
+.enc dd { color: #dfeefb; white-space: nowrap; }
+/* always two full lines: the server gets the same amount of noise whatever is typed */
+.enc .cipher {
+  margin-top: 8px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-family: inherit; font-size: 12px; line-height: 1.6; word-break: break-all; color: #7c97a9;
 }
-.enc-terminal .enc-status { display: inline-flex; align-items: center; gap: 6px; }
-.enc-terminal .enc-status i {
-  width: 5px; height: 5px; border-radius: 50%; background: var(--ice);
-  box-shadow: 0 0 8px rgba(143,216,255,.75);
+.enc .cipher .hot { color: #aee4ff; text-shadow: 0 0 8px currentColor; }
+.enc-foot { margin-top: 14px; padding-top: 14px; display: flex; align-items: center; gap: 16px; border-top: 1px solid rgba(143, 216, 255, .14); }
+.enc-foot p { font-size: 11.5px; line-height: 1.55; color: var(--dim); }
+.enc-key {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px 10px 11px; cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 500; color: var(--amber);
+  background: rgba(255, 217, 138, .07); border: 1px solid rgba(255, 217, 138, .5); transition: background .2s, color .2s, box-shadow .2s;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
 }
-.enc-terminal:focus-within .enc-status i { animation: dp 1.6s ease-in-out infinite; }
-.enc-terminal .server-line { margin-top: 17px; padding-top: 12px; border-top: 1px solid rgba(143,216,255,.1); }
-@media (prefers-reduced-motion: reduce) {
-  .enc-terminal .enc-rest-caret, .enc-terminal:focus-within .enc-status i { animation: none; }
-}
+.enc-key svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.enc-key:hover { background: rgba(255, 217, 138, .16); }
+.enc.open .enc-key { color: #1a1206; background: var(--amber); box-shadow: 0 0 26px rgba(255, 217, 138, .4); }
+.enc:empty, .enc.mock .enc-foot, html:not(.webgl) .planet-line { display: none; }
 
 /* ---------- journey ---------- */
 .journey { height: 800vh; position: relative; background: #000; }
@@ -158,7 +156,7 @@ nav .links a:focus-visible,
 .phone .screen { height: 100%; border-radius: 20px; background: #0a0f16; display: flex; flex-direction: column; overflow: hidden; }
 .phone .bar { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-bottom: 1px solid #1a2531; }
 .phone .ava {
-  width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  width: 22.5px; height: 26px; clip-path: var(--hex); display: flex; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 700; color: #04121c; background: linear-gradient(135deg, #8fd8ff, #1d6fd6);
 }
 .phone .ava.warm { background: linear-gradient(135deg, #ffd98a, #d67e1d); }
@@ -205,13 +203,18 @@ nav .links a:focus-visible,
   background: #121c27; border: 1px solid #1d2a38; border-radius: 999px; padding: 7px 16px;
 }
 .phone .compose button {
-  width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer; flex: 0 0 auto;
-  background: var(--ice); color: #04121c; font-size: 12px; display: flex; align-items: center; justify-content: center;
+  position: relative; isolation: isolate; width: 27px; height: 31px; border: none; cursor: pointer; flex: 0 0 auto;
+  background: none; color: #04121c; font-size: 12px; display: flex; align-items: center; justify-content: center;
+}
+/* the hexagon is its own layer: clipping the button would clip its focus ring */
+.phone .compose button::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; clip-path: var(--hex);
+  background: linear-gradient(#9fddff, #75b1d1);
 }
 .phone .compose button:hover { transform: scale(1.06); }
 .phone .compose button:disabled { cursor: default; transform: none; }
 .keytag {
-  position: absolute; z-index: 5; font-size: 9px; letter-spacing: .08em; color: #ffd98a;
+  position: absolute; z-index: 5; font-size: 11px; letter-spacing: .04em; color: #ffd98a; white-space: nowrap;
   background: #141008; border: 1px solid rgba(255, 217, 138, .35); padding: 6px 10px; opacity: 0; transition: opacity .5s;
 }
 
@@ -222,7 +225,7 @@ nav .links a:focus-visible,
   line-height: 1.5; opacity: 0; will-change: transform; overflow-wrap: anywhere; transform-origin: center;
 }
 .traveler.capsule {
-  background: rgba(13, 20, 32, .92); border: 1px solid var(--ice);
+  background: rgba(13, 20, 32, .92); border: 1px solid var(--ice); word-break: break-all;
   box-shadow: 0 0 18px rgba(143, 216, 255, .55); color: #aee4ff;
 }
 .traveler .x { display: none; }
@@ -281,7 +284,7 @@ nav .links a:focus-visible,
   position: absolute; left: 0; font-size: 10.5px; line-height: 1.4; color: #b9cfe2;
   white-space: nowrap; overflow: hidden; will-change: transform;
 }
-.sv-row .t { color: #587189; margin-right: 8px; }
+.sv-row .t { color: #7792a8; margin-right: 8px; }
 .sv-row .hot { color: #fff; text-shadow: 0 0 7px rgba(190, 228, 255, .8); }
 .sv-row.mine {
   /* indistinguishable from the queue — same color, same metrics; solid
@@ -298,20 +301,22 @@ nav .links a:focus-visible,
 
 /* journey captions / rail / prompt */
 .cap { position: absolute; z-index: 20; left: 5vw; top: 15vh; max-width: clamp(220px, 22vw, 300px); opacity: 0; }
-.cap .num { font-size: 10px; letter-spacing: .34em; color: var(--ice); }
+.cap .num { font-size: 11px; letter-spacing: .26em; color: var(--ice); }
 .cap h2 { margin-top: 10px; font-weight: 900; text-transform: uppercase; font-size: clamp(20px, 2.3vw, 32px); line-height: 1.05; }
-.cap p { margin-top: 10px; font-size: 11.5px; line-height: 1.8; color: rgba(238, 246, 251, .55); }
+.cap p { margin-top: 10px; font-size: 12.5px; line-height: 1.65; color: var(--dim); }
+/* 02 plays before the relay is on stage, so its headline may use the room */
+.cap.roomy h2 { width: max-content; }
 
 .rail {
   position: absolute; z-index: 20; bottom: 5vh; left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; opacity: 0; transition: opacity .6s;
 }
-.rail .stop { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 92px; }
+.rail .stop { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 104px; }
 .rail .stop .d { width: 8px; height: 8px; border-radius: 50%; background: #22303e; border: 1px solid #3a4b5d; transition: all .3s; }
 .rail .stop.on .d { background: var(--ice); box-shadow: 0 0 10px rgba(143, 216, 255, .8); }
-.rail .stop span { font-size: 8px; letter-spacing: .16em; text-transform: uppercase; color: #54708a; }
+.rail .stop span { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #7d97ad; }
 .rail .stop.on span { color: var(--ice); }
-.rail .seg { width: 44px; height: 1px; background: #22303e; margin-bottom: 15px; }
+.rail .seg { width: 36px; height: 1px; background: #2c3e50; margin-bottom: 18px; }
 
 .journey-hint {
   position: absolute; z-index: 30; bottom: 12vh; left: 50%; transform: translateX(-50%);
@@ -375,35 +380,145 @@ body.kb-open .journey-hint { opacity: 0 !important; pointer-events: none; }
 .prompt { position: absolute; z-index: 20; left: 50%; top: 16%; transform: translateX(-50%); text-align: center; transition: opacity .6s; width: max-content; max-width: 90vw; }
 .prompt h2 { font-weight: 900; text-transform: uppercase; font-size: clamp(26px, 3.4vw, 46px); line-height: 1.02; }
 .prompt h2 span { color: var(--ice); }
-.prompt p { margin-top: 12px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: rgba(238, 246, 251, .62); }
+.prompt p { margin-top: 12px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 
 /* ---------- the facts chapter: lifted dark, not a white flashbang ----------
    After minutes of near-black space, a paper-white slab reads as a flash.
    Same chapter-change rhythm, achieved with a LIFTED navy panel + ice
    keylines instead of inverted luminance. */
-.bridge { height: 14vh; background: linear-gradient(180deg, #000, #0c141f); }
-.bridge-up { height: 14vh; background: linear-gradient(180deg, #0a111b, #000); }
-.features { background: #0c141f; color: #eef6fb; padding: 10vh 6vw; }
-.features h2 { font-weight: 900; text-transform: uppercase; font-size: clamp(26px, 3vw, 40px); letter-spacing: -.01em; }
-.features h2 br + span, .features h2 span { color: var(--ice); }
-.features .grid { margin-top: 6vh; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; }
-.features .card {
-  background: rgba(13, 20, 32, .72); border: 1px solid #1d2a38; padding: 30px 28px;
-  box-shadow: inset 0 1px 0 rgba(143, 216, 255, .06);
+.bridge { height: 14vh; background: linear-gradient(180deg, #000, var(--navy)); }
+.bridge-up { height: 14vh; background: linear-gradient(180deg, var(--navy), #000); }
+.ledger, .features { background: var(--navy); padding: 9vh 6vw; }
+.ledger h2, .features h2 { font-weight: 900; text-transform: uppercase; font-size: clamp(27px, 3.6vw, 52px); line-height: 1.02; letter-spacing: -.01em; }
+.ledger h2 span, .features h2 span { color: var(--ice); }
+
+/* ---------- ledger: one fact per line, seen from both ends ----------
+   The border before the server column is the wire between the two; it turns
+   amber where the server really holds something. */
+.book { position: relative; margin-top: 6vh; max-width: 1200px; font-size: 14.5px; line-height: 1.5; }
+.line { display: grid; grid-template-columns: 2.3fr 2.7fr 5fr; }
+.line > span { padding: 14px 20px 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.line > span:last-child { padding-left: 28px; border-left: 1px solid rgba(143, 216, 255, .45); }
+.line.held > span:last-child { border-left-color: rgba(255, 217, 138, .5); }
+.line.head > span { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(143, 216, 255, .85); }
+.line.head.held { margin-top: 44px; }
+.line.head.held > span:first-child, .line.head.held > span:last-child { color: var(--amber); }
+.what { color: var(--dim); }
+.server-side { color: var(--ice); }
+.held .server-side { color: var(--amber); }
+.book::after {
+  content: ''; position: absolute; left: calc(50% - 3px); top: 0; width: 7px; height: 60px; border-radius: 4px;
+  background: radial-gradient(closest-side, rgba(190, 232, 255, .9), rgba(143, 216, 255, 0));
+  animation: wirefall 7s linear infinite;
 }
-.features .card .k { font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--ice); }
-.features .card h3 { margin-top: 14px; font-size: 19px; font-weight: 700; color: #dfeefb; }
-.features .card p { margin-top: 12px; font-size: 12px; line-height: 1.9; color: #8fa8bc; }
-.ledger { background: #0a111b; color: #eef6fb; padding: 8vh 6vw; }
-.ledger .strip {
-  border-top: 1px solid #1a2531; border-bottom: 1px solid #1a2531; padding: 26px 0;
-  display: flex; flex-wrap: wrap; gap: 16px 48px; justify-content: center;
-  font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #54708a;
+@keyframes wirefall { 0% { top: 0; opacity: 0 } 8%, 92% { opacity: 1 } 100% { top: calc(100% - 60px); opacity: 0 } }
+
+/* ---------- the app: close-ups in its own Cosmic theme ----------
+   Colours, shapes and words are the app's (rpg_theme.dart, hex_avatar.dart,
+   auth_form.dart, passcode_entry_view.dart, anti_quantum_note_card.dart). */
+.features .grid { margin-top: 6vh; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.card { display: flex; flex-direction: column; background: rgba(13, 20, 32, .72); border: 1px solid var(--line); overflow: hidden; }
+.card.tall { grid-row: span 2; }
+.card.wide { grid-column: span 2; }
+.card > h3 { padding: 24px 26px 0; font-size: 20px; font-weight: 700; line-height: 1.2; color: #e6f2fb; }
+.card > p { padding: 10px 26px 26px; font-size: 13.5px; line-height: 1.7; color: var(--dim); }
+.ui {
+  position: relative; height: 230px; overflow: hidden; border-bottom: 1px solid var(--line);
+  font-family: 'Archivo', sans-serif; font-weight: 500; font-size: 14px; color: var(--txt);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(190,220,240,.55) 0 .7px, transparent 1.3px),
+    radial-gradient(circle at 83% 12%, rgba(190,220,240,.4) 0 .6px, transparent 1.2px),
+    radial-gradient(circle at 64% 38%, rgba(190,220,240,.3) 0 .6px, transparent 1.2px),
+    radial-gradient(circle at 30% 71%, rgba(190,220,240,.45) 0 .7px, transparent 1.3px),
+    radial-gradient(circle at 92% 78%, rgba(190,220,240,.5) 0 .7px, transparent 1.3px),
+    radial-gradient(circle at 48% 90%, rgba(190,220,240,.35) 0 .6px, transparent 1.2px),
+    #04060c;
 }
-.ledger .strip b { color: var(--ice); }
-/* stage text layers are DISPLAY ONLY — they must never eat taps meant for
-   the phones under them (the 07 caption sits near Kasia's composer) */
-.cap, .prompt, .rail { pointer-events: none; }
+.ui p, .ui small { font-family: inherit; }
+.ui svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* outline hexagon: a filled one with a smaller one on top */
+.hex { position: relative; display: grid; place-items: center; aspect-ratio: .866; clip-path: var(--hex); background: var(--edge, #1d6fd6); }
+.hex::before { content: ''; position: absolute; inset: 1.3px; clip-path: var(--hex); background: var(--face, #04060c); }
+.hex > * { position: relative; }
+
+.join { flex: 1; height: auto; min-height: 470px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 24px; }
+.ui-mark { font-weight: 900; font-size: 34px; letter-spacing: .03em; }
+.ui-tagline { margin-top: 6px; font-size: 13px; color: #859096; }
+.ui-form { width: 100%; max-width: 310px; margin-top: 26px; padding: 16px; border-radius: 20px; background: #0f1926; border: 1px solid #1a2531; display: grid; gap: 13px; }
+.ui-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #1a2531; border-radius: 12px; overflow: hidden; text-align: center; font-size: 12px; font-weight: 700; color: #859096; }
+.ui-tabs span { padding: 11px 0; }
+.ui-tabs .on { background: #12283a; color: var(--ice); }
+.ui-field { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 13px; border-radius: 12px; background: #0b1017; border: 1px solid #1a2531; }
+.ui-field svg { width: 18px; height: 18px; color: #859096; }
+.ui-field i { width: 1.5px; height: 17px; margin-left: -8px; background: var(--ice); animation: caretblink 1.1s steps(2, start) infinite; }
+.ui-button { height: 44px; display: grid; place-items: center; border-radius: 11px; background: var(--ice); color: #04121c; font-weight: 700; }
+.ui-ghosts { width: 100%; max-width: 310px; margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ui-ghosts s { padding: 12px 0; text-align: center; border: 1px dashed #2f4356; border-radius: 12px; color: #7088a0; text-decoration-color: var(--amber); text-decoration-thickness: 1.5px; }
+
+.photo { display: grid; grid-template-columns: 1.15fr 1fr; }
+.photo .shot { width: 100%; height: 100%; stroke: none; }
+.exif { list-style: none; align-self: center; padding: 0 30px; font-family: 'IBM Plex Mono', monospace; font-weight: 400; font-size: 13.5px; line-height: 2.2; }
+.exif li { display: flex; }
+.exif span { width: 78px; color: #859096; }
+.exif s { position: relative; text-decoration: none; color: #6f879b; transition: color .5s .3s; }
+.exif s::after { content: ''; position: absolute; left: -3px; right: -3px; top: 52%; height: 1.5px; background: var(--amber); transform-origin: left; transition: transform .45s ease-out; }
+.exif li:nth-child(2) s::after { transition-delay: .25s; }
+.exif li:nth-child(3) s::after { transition-delay: .5s; }
+.exif .left { color: var(--ice); }
+.reveals .card:not(.in) .exif s { color: var(--txt); }
+.reveals .card:not(.in) .exif s::after { transform: scaleX(0); }
+
+.lockscreen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 22px; background: radial-gradient(circle at 50% 120%, #12304a, #04060c 70%); }
+.ui-clock { font-size: 52px; line-height: 1; font-weight: 500; letter-spacing: .01em; }
+.ui-note { width: 100%; max-width: 320px; display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-radius: 22px; background: rgba(35, 50, 66, .92); }
+.ui-note .hex { width: 26px; --edge: #eef6fb; --face: #233242; flex: 0 0 auto; }
+.ui-note b { font-weight: 700; }
+.ui-note small { margin-left: 8px; font-size: 12px; color: #a9bccb; }
+.ui-note p { margin-top: 1px; font-size: 14px; line-height: 1.35; color: #dfeaf2; }
+
+.fuse { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 22px; }
+.ui-bubble { max-width: 84%; padding: 10px 14px; border-radius: 18px; line-height: 1.4; }
+.ui-bubble.them { align-self: flex-start; background: #16222e; border-bottom-left-radius: 5px; }
+.ui-bubble.me { align-self: flex-end; background: #1d6fd6; border-bottom-right-radius: 5px; }
+.ui-bubble.me span { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 3px; font-size: 11.5px; color: #dcebfa; }
+.ui-bubble svg { width: 20px; height: 20px; stroke: #fff; stroke-linecap: butt; stroke-width: 2.2; }
+.ui-bubble .rim { opacity: .3; }
+.ui-bubble .bars { stroke-dasharray: 6; animation: burn 9s linear infinite; }
+.ui-bubble .coal { fill: #fff; stroke: none; animation: coal 9s linear infinite; }
+.burning { animation: letgo 9s ease-in infinite; }
+@keyframes burn { 0%, 8% { stroke-dashoffset: 0 } 76%, 100% { stroke-dashoffset: 6 } }
+@keyframes coal { 0%, 8% { opacity: 1 } 76%, 100% { opacity: .22 } }
+@keyframes letgo { 0% { opacity: 0; transform: translateY(8px) } 4%, 76% { opacity: 1; transform: none; filter: none } 84%, 100% { opacity: 0; transform: scale(.97); filter: blur(7px) } }
+
+.once { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 26px 44px; padding: 0 22px; }
+.ui-once-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 13px; padding: 11px 22px 11px 17px; border-radius: 12px; background: #16222e; }
+.ui-once-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(#ff5a4f, #b8261d); }
+.ui-seal { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #ff5a4f, #b8261d); box-shadow: 0 0 10px rgba(255, 90, 79, .35); }
+.ui-seal svg { width: 20px; height: 20px; }
+.ui-once-card b { font-weight: 700; }
+.ui-once-card div span, .ui-once-card em { display: block; margin-top: 2px; font-size: 12px; font-style: normal; color: #a9bccb; }
+.ui-once-card em { color: #ff9d95; }
+.ui-link { display: flex; gap: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; }
+.ui-link > * { font-weight: 400; color: #b7cddd; }
+.ui-link b { color: var(--amber); }
+.ui-link small { display: block; margin-top: 7px; padding: 7px 14px 0 0; border-top: 1.5px solid; font-size: 11.5px; line-height: 1.5; }
+
+.keypad { padding-top: 24px; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.ui-dots { display: flex; justify-content: center; gap: 13px; }
+.ui-dots .hex { width: 12px; --edge: #859096; }
+.ui-dots .on { --edge: var(--ice); --face: var(--ice); }
+.ui-keys { margin-top: 20px; display: grid; grid-template-columns: repeat(3, 58px); justify-content: center; gap: 8px 22px; }
+.ui-keys .hex { transition: background .2s; }
+.ui-keys .hex:hover { --edge: var(--ice); --face: #12283a; }
+.ui-keys b { display: grid; justify-items: center; font-size: 22px; font-weight: 500; line-height: 1.1; }
+.ui-keys small { height: 10px; font-size: 8.5px; font-weight: 700; letter-spacing: .12em; color: #859096; }
+
+.also { margin-top: 34px; max-width: 100ch; font-size: 13.5px; line-height: 2; color: var(--dim); }
+.also b { margin-right: 10px; font-weight: 500; color: var(--ice); }
+/* everything on the stage but the phones is DISPLAY ONLY — it must never eat
+   taps meant for them (the 07 caption sits near Kate's composer, and the
+   invisible relay lies over it once the stage scrolls away) */
+.cap, .prompt, .rail, .machine, .keytag, .traveler { pointer-events: none; }
 /* Finale keeps the shared caption anchor. Its desktop column and type are
    smaller only to clear the docked sender device; mobile swaps the long copy. */
 .cap.turn { max-width: 145px; }
@@ -413,16 +528,19 @@ body.kb-open .journey-hint { opacity: 0 !important; pointer-events: none; }
 }
 .cap.turn .m-short { display: none; }
 
-/* ---------- outro: the last relay ---------- */
+/* ---------- outro: the last relay ----------
+   The text stands at the bottom; the hole takes the space above it, where the
+   browser can draw one. */
 .outro {
-  position: relative; background: #000; min-height: 88vh; display: flex; align-items: center;
+  position: relative; background: #000; min-height: 70vh; display: flex; align-items: flex-end;
   justify-content: center; text-align: center; overflow: hidden;
 }
+.webgl .outro { min-height: max(116vh, 860px); }
 .outro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.outro .content { position: relative; z-index: 2; padding: 12vh 24px; }
+.outro .content { position: relative; z-index: 2; padding: 0 24px 7vh; }
 .outro .kick {
-  display: inline-flex; align-items: center; gap: 9px; font-size: 10px; letter-spacing: .34em;
-  text-transform: uppercase; color: rgba(255, 217, 138, .75); margin-bottom: 26px;
+  display: inline-flex; align-items: center; gap: 9px; font-size: 11px; letter-spacing: .26em;
+  text-transform: uppercase; color: rgba(255, 217, 138, .85); margin-bottom: 26px;
 }
 .outro .kick .kdot {
   width: 6px; height: 6px; border-radius: 50%; background: #ffd98a;
@@ -452,7 +570,9 @@ body.kb-open .journey-hint { opacity: 0 !important; pointer-events: none; }
 }
 .outro .cta:hover { border-color: rgba(143, 216, 255, .95); color: #fff; box-shadow: 0 0 38px rgba(143, 216, 255, .35), inset 0 0 28px rgba(143, 216, 255, .12); }
 .outro .cta:hover::after { left: 115%; }
-.outro .fine { margin-top: 36px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(238, 246, 251, .55); }
+.outro .fine { margin-top: 32px; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.outro .nerd { display: none; margin: 14px auto 0; max-width: 58ch; font-size: 12px; line-height: 1.6; color: rgba(255, 217, 138, .75); }
+.webgl .outro .nerd { display: block; }
 
 /* ---------- footer: the wire keeps going ---------- */
 /* The photon reaches left: 104%; clip that paint so mobile layout viewports
@@ -488,10 +608,34 @@ footer { background: #000; position: relative; overflow-x: clip; }
 .f-made a { color: inherit; text-decoration: none; border-bottom: 1px solid rgba(143, 216, 255, .3); transition: color .3s; }
 .f-made a:hover { color: var(--ice); }
 
+/* short desktop windows: the whole demo, key included, stays in the first view */
+@media (min-width: 1000px) and (max-height: 780px) {
+  .hero .content { padding-top: 84px; padding-bottom: 14px; }
+  .hero h1 { margin-top: 8px; font-size: clamp(38px, min(4.2vw, 7.4vh), 60px); }
+  .hero .sub { margin-top: 12px; font-size: 14px; line-height: 1.55; }
+  .hero .btn { margin-top: 14px; padding: 10px 20px; }
+  .hero .scroll-cue { padding-top: 14px; }
+  .enc { margin-top: 14px; padding: 11px 18px 12px; }
+  .enc-label-row { margin-bottom: 5px; }
+  .enc-port { min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
+  .enc-ends { margin-top: 9px; }
+  .enc .env { margin-top: 4px; row-gap: 0; }
+  .enc .cipher { margin-top: 4px; line-height: 1.45; }
+  .enc-foot { margin-top: 9px; padding-top: 10px; }
+}
+
 /* small screens */
+@media (max-width: 1100px) {
+  .features .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 999px) {
+  .hero h1 { font-size: clamp(40px, 7.4vw, 66px); }
+  /* the planet comes forward: everything between it and the visitor steps back */
+  .hero .content > * { transition: opacity .4s; }
+  .hero:has(.enc.open) .content > :not(.enc) { opacity: 0; }
+}
 @media (max-width: 820px) {
   nav .links a:not(.cta) { display: none; }
-  .hero .content { padding-top: 16vh; }
   /* footer: one centered column — three long labels can't share a row */
   .f-row { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .f-made { text-align: center; }
@@ -504,30 +648,30 @@ footer { background: #000; position: relative; overflow-x: clip; }
   /* journey: captions top-center, machine mid, hold points below, phones bottom */
   .cap { left: 6vw; right: 6vw; max-width: none; top: 9.5%; text-align: center; }
   .cap h2 { font-size: clamp(19px, 6vw, 26px); }
-  .cap p { font-size: 10.5px; line-height: 1.7; }
+  .cap.roomy h2 { width: auto; }
+  .cap p { font-size: 11px; line-height: 1.6; }
   /* Finale uses the same caption anchor as every other step. Keep its copy
      compact so the centered phone stays unobstructed without hiding the CTA. */
   .cap.turn { top: 9.5%; max-width: none; }
   .cap.turn p:not(.m-short) { display: none; }
-  .cap.turn .m-short { display: block; font-size: 10.5px; line-height: 1.7; }
+  .cap.turn .m-short { display: block; font-size: 11px; line-height: 1.6; }
   /* the caption already names the relay — the head label would collide with
      its last line on small screens */
   .mc-head { display: none; }
   .machine { --coreD: min(72vw, 38vh); left: 50%; top: 49%; }
   .sv-row { font-size: 9px; }
   .mine-tag { font-size: 9px; }
-  .mc-stamp { margin-top: 12px; font-size: 8px; }
+  .mc-stamp { margin-top: 12px; font-size: 9.5px; letter-spacing: .14em; }
   .phone { width: 230px; }
-  .traveler { max-width: 74vw; }
-  .keytag { font-size: 8px; padding: 5px 8px; }
-  .prompt { top: 9%; width: 90vw; }
+  .keytag { font-size: 9.5px; padding: 5px 8px; }
+  .prompt { top: max(9%, 86px); width: 90vw; }
   /* the prompt sub is a long single line — tighten it so it never clips on
      narrow phones */
-  .prompt p { font-size: 9.5px; letter-spacing: .08em; }
+  .prompt p { font-size: 10.5px; letter-spacing: .06em; }
   .rail { bottom: 2vh; }
-  .rail .stop { width: 56px; }
-  .rail .stop span { font-size: 6.5px; }
-  .rail .seg { width: 14px; }
+  .rail .stop { width: 58px; }
+  .rail .stop span { font-size: 8.5px; letter-spacing: .06em; text-align: center; }
+  .rail .seg { width: 12px; }
 }
 /* Short landscape screens cannot stack nav + caption + phone vertically.
    Give every journey caption the same slim side lane; never special-case 07. */
@@ -541,8 +685,36 @@ footer { background: #000; position: relative; overflow-x: clip; }
 /* hero/encrypt-demo stay desktop-styled down to phone width — they read fine
    at tablet sizes; only true phones need the full-bleed padding + card */
 @media (max-width: 700px) {
-  .hero .content { padding: 14vh 6vw 8vh; max-width: none; }
-  .enc { max-width: none; }
+  .hero .content { padding: 98px 6vw 20px; }
+  .hero h1 { font-size: clamp(28px, 9.4vw, 56px); margin-top: 12px; }
+  .hero .sub { margin-top: 16px; line-height: 1.6; }
+  .btn { width: 100%; margin-top: 20px; text-align: center; }
+  .enc { max-width: none; padding: 14px 16px 16px; }
+  .enc .env { grid-template-columns: auto 1fr; }
+  .enc-foot { flex-direction: column; align-items: stretch; gap: 12px; }
+  .enc-key { justify-content: center; padding: 13px; }
+
+  /* the ledger keeps its two sides: the fact on top, phone | server below */
+  .book { font-size: 13.5px; }
+  .line { grid-template-columns: 1fr 1.35fr; }
+  .line > span:first-child { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; }
+  .line > span { padding: 12px 12px 12px 0; }
+  .line > span:nth-child(2), .line > span:last-child { padding-top: 4px; }
+  .line > span:last-child { padding-left: 14px; padding-right: 0; }
+  .line .what { color: rgba(143, 216, 255, .7); font-size: 12px; }
+  .line.held .what { color: rgba(255, 217, 138, .75); }
+  .line.head > span { font-size: 11px; letter-spacing: .06em; }
+  .book::after { display: none; }
+
+  .features .grid { grid-template-columns: minmax(0, 1fr); }
+  .card.wide, .card.tall { grid-column: auto; grid-row: auto; }
+  .card > h3, .card > p { padding-left: 20px; padding-right: 20px; }
+  .join { min-height: 440px; }
+  .photo { grid-template-columns: 1fr; height: auto; }
+  .photo .shot { height: 170px; }
+  .exif { padding: 14px 20px; }
+  .ui-link { width: 100%; font-size: 13px; }
+  .ui-link > * { flex: 1 1 0; }
 }
 
 /* ---------- reduced motion ----------
@@ -558,9 +730,14 @@ footer { background: #000; position: relative; overflow-x: clip; }
   .mc-head .dotpulse,
   .outro .kick .kdot,
   .outro .cta .slit,
+  .book::after,
+  .ui-field i,
+  .ui-bubble, .ui-bubble *,
   .f-photon {
     animation: none !important;
   }
+  .book::after { display: none; }
+  .ui-bubble .bars { stroke-dashoffset: 2.5; }
 }
 
 /* ============ CONTACT (before the footer) ============ */
@@ -579,13 +756,13 @@ footer { background: #000; position: relative; overflow-x: clip; }
   margin-bottom: 10px;
 }
 .contact .c-label-row label {
-  font-size: 10px; letter-spacing: .24em; text-transform: uppercase;
-  color: rgba(143, 216, 255, .72);
+  font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+  color: rgba(143, 216, 255, .85);
 }
 .contact .c-status {
   display: inline-flex; align-items: center; gap: 6px;
-  font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
-  color: rgba(143, 216, 255, .42); white-space: nowrap;
+  font-size: 11px; letter-spacing: .06em;
+  color: var(--dim); white-space: nowrap;
 }
 .contact .c-status i {
   width: 5px; height: 5px; border-radius: 50%; background: var(--ice);
@@ -604,7 +781,7 @@ footer { background: #000; position: relative; overflow-x: clip; }
 }
 .contact textarea:focus { border-bottom-color: var(--ice); }
 .contact textarea::placeholder,
-.contact .c-row input::placeholder { color: rgba(238, 246, 251, .28); }
+.contact .c-row input::placeholder { color: rgba(238, 246, 251, .55); }
 .contact .c-row { display: flex; gap: 12px; margin-top: 12px; align-items: center; }
 .contact .c-row input {
   flex: 1; min-width: 0; background: transparent; border: none; outline: none;
@@ -615,18 +792,15 @@ footer { background: #000; position: relative; overflow-x: clip; }
 .contact .c-row input:focus { border-bottom-color: var(--ice); }
 .contact .c-send {
   flex: 0 0 auto; cursor: pointer;
-  font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .18em;
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .1em;
   text-transform: uppercase; color: #04121c; background: var(--ice);
-  border: 0; border-radius: 999px; padding: 8px 18px;
+  border: 0; border-radius: 999px; padding: 10px 20px;
   transition: box-shadow .2s;
 }
 .contact .c-send:hover { box-shadow: 0 0 14px rgba(143, 216, 255, .5); }
 /* honeypot: visually gone, still in the DOM for bots that fill every field */
 .contact .c-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-.contact .c-note {
-  margin-top: 12px; font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
-  color: rgba(143, 216, 255, .34);
-}
+.contact .c-note { margin-top: 14px; font-size: 12px; line-height: 1.6; color: var(--dim); }
 .contact .c-send:focus-visible,
 .contact textarea:focus-visible,
 .contact .c-row input:focus-visible {
