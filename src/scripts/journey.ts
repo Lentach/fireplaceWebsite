@@ -9,8 +9,9 @@
 //
 // Mid-page integration: no scroll lock. Sending is interactive at the top of
 // the section; if the visitor just keeps scrolling, the message auto-sends.
-import { autoGrow, B64, bez, clamp, drawStars, ease, envelope, fake, fit, lerp, makeStars, rectC, ring, rnd, seg, type Pt } from './util';
+import { autoGrow, B64, bez, clamp, drawStars, ease, envelope, fake, fit, lerp, makeSky, rectC, ring, rnd, seg, write, type Pt } from './util';
 import { drawHorizon, drawPorts, drawSingularity, makeShell } from './shell';
+import { atRelay, checked, makeHandover, waited } from './handover';
 
 declare global {
   interface Window { __journey?: { p: number; sent: boolean; landed: boolean; raw0: number; dir: number } }
@@ -45,14 +46,33 @@ const T = {
 // the reply journey lands on the sender at the mirror point of T.land
 const REV_LAND = 1 - T.land;
 
-export function initJourney(section: HTMLElement) {
+/* ---- section 05: two places where the message stands still ----
+   It WAITS at the relay until the phone wakes, and once the phone has it our
+   copy FALLS into the hole (handover.ts). Both are extra track between the acts
+   above, so no act changes its speed; p rests meanwhile. A reply meets them on
+   Bob's side of the relay. Lengths in units of p; LEN is the whole track, and
+   landing.css gives the section 100vh + 700vh × LEN. */
+const WAIT = 0.22, FALL = 0.16, LEN = 1 + WAIT + FALL;
+function place(u: number, dir: 1 | -1) {
+  const [a, la, b, lb] = dir === 1 ? [T.wire2[0], WAIT, T.wire2[1], FALL] : [T.wire1[0], FALL, T.wire1[1], WAIT];
+  const k = clamp((u - a) / la, 0, 1), m = clamp((u - la - b) / lb, 0, 1);
+  const p = k > 0 && k < 1 ? a : m > 0 && m < 1 ? b : u - la * k - lb * m;   // it rests exactly
+  // wait and fall run from 0 to 1 the way the message goes
+  return dir === 1 ? { p, wait: k, fall: m } : { p, wait: 1 - m, fall: 1 - k };
+}
+/** Where on the track (0..1) the first journey reaches p. */
+export const trackAt = (p: number) => (p + (p > T.wire2[0] ? WAIT : 0) + (p > T.wire2[1] ? FALL : 0)) / LEN;
+
+export function initJourney(section: HTMLElement, ride: (y: number) => void) {
   const $ = <E extends HTMLElement = HTMLElement>(sel: string) => section.querySelector<E>(sel)!;
   const canvas = $<HTMLCanvasElement>('canvas');
   let ctx = fit(canvas);
   let W = canvas.clientWidth, H = canvas.clientHeight;
-  window.addEventListener('resize', () => { ctx = fit(canvas); W = canvas.clientWidth; H = canvas.clientHeight; stars = makeStars(W, H, 240); });
+  // the sky turns around the relay while the message waits
+  const newSky = () => makeSky(W, H, W / 2, H * 0.42, 240);
+  window.addEventListener('resize', () => { ctx = fit(canvas); W = canvas.clientWidth; H = canvas.clientHeight; stars = newSky(); });
 
-  let stars = makeStars(W, H, 240);
+  let stars = newSky(), turned = 0;   // `turned`: by the waits of earlier journeys
   const trail: Pt[] = [];
   let sent = false, landed = false, plain = '';
   let plainChars: string[] = [];   // by code point: an emoji is one character here
@@ -73,23 +93,25 @@ export function initJourney(section: HTMLElement) {
   // "low resolution" placeholder). At rest we release the hint so the
   // browser re-rasters the layer at the TRUE scale — crisp at every dock.
   const poseRest = new WeakMap<HTMLElement, { tf: string; still: number }>();
-  const phonePose = (el: HTMLElement, x: number, y: number, s: number, o: number) => {
-    const h = el.offsetHeight || 560;
-    const tf = `translate(${x - el.offsetWidth / 2 * s}px, ${y - h * s / 2}px) scale(${s})`;
+  // `size`: width and height, where the frame knows them; reading them in the
+  // middle of its writes would cost a layout for each phone
+  const phonePose = (el: HTMLElement, x: number, y: number, s: number, o: number, size: [number, number] = [el.offsetWidth, el.offsetHeight || 560]) => {
+    const [w, h] = size;
+    const tf = `translate(${x - w / 2 * s}px, ${y - h * s / 2}px) scale(${s})`;
     const st = poseRest.get(el) ?? { tf: '', still: 0 };
     st.still = tf === st.tf ? st.still + 1 : 0;
     st.tf = tf;
     poseRest.set(el, st);
     el.style.willChange = st.still > 20 ? 'auto' : 'transform';
     el.style.transform = tf;
-    el.style.transformOrigin = `${el.offsetWidth / 2}px ${h / 2}px`;
+    el.style.transformOrigin = `${w / 2}px ${h / 2}px`;
     el.style.opacity = String(o);
   };
 
   // prompt-bottom cache: static block, but gBCR in the per-frame anchors()
   // path would force layout — recompute only when the viewport changes
   let promptBKey = -1, promptBCache = 0;
-  function anchors(p: number) {
+  function anchors(p: number, fall: number) {
     // Below 1000px the desktop side-by-side layout crowds (caption text
     // overlaps the relay sphere, docked device covers the wire arc). Owner
     // call: hand narrow/tablet widths to the single-device mobile layout —
@@ -127,8 +149,9 @@ export function initJourney(section: HTMLElement) {
     const outFrac = mobile ? 0.5 : clamp(Math.max(0.80, (coreC.x + portReach + 44 + halfDev) / W), 0.80, (W - halfDev - 8) / W);
     const senderC = { x: mobile ? W * 0.5 : W * (1 - outFrac), y: sideY };
     const recipC = { x: mobile ? W * 0.5 : W * outFrac, y: sideY };
-    const grow = ease(seg(p, 0.33, 0.425));
-    const shrink = mobile ? 0 : ease(seg(p, 0.71, 0.78));
+    // full size from the first wire until our copy has fallen
+    const grow = dir === 1 ? ease(seg(p, 0.33, 0.425)) : 1 - ease(seg(fall, 0.86, 1));
+    const shrink = mobile ? 0 : dir === 1 ? ease(seg(p, 0.84, 0.90)) : ease(seg(p, 0.71, 0.78));
     const shellR = shellRF * (0.55 + 0.45 * grow) * (1 - 0.55 * shrink);
     // Ports sit on the LOWER flanks (~36° below the equator, owner round
     // 27): the tunnel passes UNDER the sphere and enters each port RADIALLY
@@ -170,7 +193,10 @@ export function initJourney(section: HTMLElement) {
     const sealP = { x: coreC.x, y: holdY };
     const unsealP = { x: coreC.x, y: holdY };
     return {
-      mobile, shortLandscape, senderC, recipC, intake, outlet, intakeL, outletL, sealP, unsealP, coreC, coreR, shellR,
+      mobile, shortLandscape, senderC, recipC, intake, outlet, intakeL, outletL, sealP, unsealP, coreC, coreR, shellR, shellRF, ph,
+      // Narrow screens have no room beside the relay: there the sleeping phone
+      // looks in from below, under the wires (its top edge, as phonePose wants it)
+      peekY: holdY + 34 - ph / 2 + ph * phoneSv, belowY: H + 14 - ph / 2 + ph * phoneSv,
       // Desktop hold scale adapts to the free band between the caption
       // column (~0.15H + 270px) and the rail: on short screens the phone
       // shrinks instead of colliding with caption above or keytag/rail below
@@ -244,6 +270,10 @@ export function initJourney(section: HTMLElement) {
   }
   const rotors = [...section.querySelectorAll<HTMLElement>('[data-rotor]')];
   const shellDraw = makeShell();
+  const stamp = $('.mc-stamp'), motto = stamp.textContent;
+  // tap on the sleeping phone: ride to where it has the envelope
+  const handover = makeHandover(section, () => ride(section.offsetTop + (section.offsetHeight - innerHeight)
+    * (raw0 + (1 - raw0) * (dir === 1 ? T.wire2[1] + WAIT + FALL * 0.04 : T.wire1[0] + FALL * 0.96) / LEN)));
 
   /* send — manual (button/Enter) or auto (visitor scrolls past without clicking) */
   const draft = $<HTMLTextAreaElement>('.phone.sender .compose textarea');
@@ -357,7 +387,8 @@ export function initJourney(section: HTMLElement) {
   // composers are POSITION-locked, not send-locked: each is live whenever its
   // phone is docked — the sender at the start of the track, the recipient at
   // the delivered end (that's where the reply journey launches from).
-  const pOf = () => sent ? clamp((lastRaw - raw0) / (1 - raw0), 0, 1) : 0;
+  const placeOf = (raw: number) => place(sent ? clamp((raw - raw0) / (1 - raw0), 0, 1) * LEN : 0, dir);
+  const pOf = () => placeOf(lastRaw).p;
   const docked = () => !sent || pOf() <= 0.02;
   const dockedR = () => sent && pOf() >= 0.95;
 
@@ -379,6 +410,8 @@ export function initJourney(section: HTMLElement) {
     // as long as the ambient rows, so it blends into the queue — only the
     // "yours →" tag gives it away
     $('.sv-row.mine').innerHTML = `<span class="t">${fake(8)}</span>${cipherChars.slice(0, ROW_CHARS).join('')}`;
+    handover.load(cipherChars);
+    section.classList.toggle('reply', dir === -1);   // the captions name the other one
     // the giveaway tag names the real sender and points the way this journey
     // flows: forward Bob→Kate (→, left of the row), reply Kate→Bob (←, right)
     $('.mine-tag').textContent = dir === 1 ? "Bob's →" : "← Kate's";
@@ -386,8 +419,9 @@ export function initJourney(section: HTMLElement) {
 
   /* the traveler's text and width at p: the bubble eases into the capsule
      while it seals and back while it opens. Seal and unseal share the same
-     staggered mechanics; a character neither side has is hidden. */
-  function paintTraveler(p: number) {
+     staggered mechanics; a character neither side has is hidden. `same`: how far
+     the letter check at the relay has come. */
+  function paintTraveler(p: number, same = 0) {
     const sealing = ease(seg(p, 0.15, 0.24)) * (1 - ease(seg(p, 0.84, 0.93)));
     $('.traveler').style.maxWidth = `${lerp(bubbleW, W < 1000 ? CAPSULE_W_MOBILE : CAPSULE_W, sealing)}px`;
     for (let i = 0; i < spans.length; i++) {
@@ -395,10 +429,11 @@ export function initJourney(section: HTMLElement) {
       const sealed = p >= sealAt[i] && p < openAt[i];
       const text = (sealed ? cipherChars : plainChars)[i];
       const hot = sealed
-        ? Math.abs(p - sealAt[i]) < 0.015 || Math.abs(p - openAt[i]) < 0.015
+        ? Math.abs(p - sealAt[i]) < 0.015 || Math.abs(p - openAt[i]) < 0.015 || (same < CAPSULE_CHARS + 6 && Math.abs(i - same) < 4)
         : p > 0.5 && Math.abs(p - openAt[i]) < 0.02;
-      el.className = text === undefined ? 'x' : hot ? 'hot' : '';
-      el.textContent = text ?? '';
+      const look = text === undefined ? 'x' : hot ? 'hot' : '';
+      if (el.className !== look) el.className = look;
+      write(el, text ?? '');
     }
   }
 
@@ -417,8 +452,9 @@ export function initJourney(section: HTMLElement) {
     if (!docked()) return;            // in flight — the message can't change
     const typed0 = draft.value.trim();
     if (sent && !typed0) return;      // real chat: an empty send is a no-op
+    if (dir === -1) turned += 1;            // the sky stays where the reply left it
     sent = true; dir = 1; landed = false;   // a delivered reply stays behind as history
-    raw0 = Math.min(lastRaw, 0.06);   // clamp: a teleport-scroll must not compress the track
+    raw0 = Math.min(lastRaw, 0.06 / LEN);   // clamp: a teleport-scroll must not compress the track
     // every send stacks a fresh bubble — a real chat happily repeats the
     // same text. (Scroll-replays never pass through here, so no dupe spam.)
     plain = (typed0 || plain || DEFAULT_MSG).slice(0, 120);
@@ -453,6 +489,7 @@ export function initJourney(section: HTMLElement) {
     if (!crossed && !dockedR()) return;
     const typed = draftR.value.trim();
     if (!typed) return;
+    if (dir === 1) turned += 1;       // the sky stays where the first message left it
     dir = -1; landed = false;         // the delivered original stays behind as history
     plain = typed.slice(0, 120);
     draftR.value = '';
@@ -461,7 +498,7 @@ export function initJourney(section: HTMLElement) {
     sentBubble = document.createElement('div');
     sentBubble.className = 'm me'; sentBubble.textContent = plain;
     sentMeta = document.createElement('div');
-    sentMeta.className = 'meta'; sentMeta.textContent = '08:13 ✓';
+    sentMeta.className = 'meta'; sentMeta.textContent = '07:31 ✓';
     sentBubble.appendChild(sentMeta);
     stack($('.recipient-msgs'), sentBubble);
 
@@ -470,7 +507,7 @@ export function initJourney(section: HTMLElement) {
     landedBubble = document.createElement('div');
     landedBubble.className = 'm them landing';
     landedBubble.textContent = plain;
-    landedBubble.insertAdjacentHTML('beforeend', '<div class="meta">08:13</div>');
+    landedBubble.insertAdjacentHTML('beforeend', '<div class="meta">07:31</div>');
 
     hintEl.textContent = 'scroll up — the reply is on its way ↑';
   }
@@ -507,7 +544,7 @@ export function initJourney(section: HTMLElement) {
     // self-heal on any viewport change the resize event missed (devtools
     // device-toolbar toggles can land before layout settles)
     if (canvas.clientWidth !== W || canvas.clientHeight !== H) {
-      ctx = fit(canvas); W = canvas.clientWidth; H = canvas.clientHeight; stars = makeStars(W, H, 240);
+      ctx = fit(canvas); W = canvas.clientWidth; H = canvas.clientHeight; stars = newSky();
     }
     // keyboard freeze (mobile): a focused composer holds the journey still and
     // lifts its device above the keyboard; nothing else recomputes meanwhile
@@ -521,21 +558,23 @@ export function initJourney(section: HTMLElement) {
     // p restarts from 0 at the send point (no mid-lift pop on auto-send).
     // NEVER auto-send while the compose is focused — keyboard/scroll drift
     // must not fire a half-typed message. Blur + scroll = journey as usual.
-    if (!sent && raw > 0.06 && document.activeElement !== draft) doSend(true);
+    if (!sent && raw > 0.06 / LEN && document.activeElement !== draft) doSend(true);
     // scrolling past lift-off with a freshly typed draft = implicit send —
     // the journey ALWAYS flies the newest message, no button needed (exactly
     // like the first-visit auto-send). Crossing-triggered so fast flicks
     // can't skip it; disarm + re-arm keeps the p-normalization clean.
-    const liftRaw = raw0 + 0.02 * (1 - raw0);
+    const liftRaw = raw0 + 0.02 / LEN * (1 - raw0);
     if (sent && prevRaw <= liftRaw && raw > liftRaw && draft.value.trim() && document.activeElement !== draft) {
       sent = false;
       doSend(true);
     }
     // the mirror: scrolling UP past the drop point with a freshly typed reply
     // launches the reverse journey — no button needed
-    const dropRaw = raw0 + 0.98 * (1 - raw0);
+    const dropRaw = raw0 + trackAt(0.98) * (1 - raw0);
     if (sent && prevRaw >= dropRaw && raw < dropRaw && draftR.value.trim() && document.activeElement !== draftR) doSendBack(true);
-    const p = sent ? clamp((raw - raw0) / (1 - raw0), 0, 1) : 0;
+    const { p, wait, fall } = placeOf(raw);
+    // the flight from the relay to the phone it is for, 0 to 1
+    const fly = dir === 1 ? seg(p, T.wire2[0], T.wire2[1]) : 1 - seg(p, T.wire1[0], T.wire1[1]);
     // the composer locks by POSITION: live whenever the phone is docked,
     // locked only while the message is actually in flight. A focused input
     // is NEVER disabled — mobile keyboard-open scroll drift must not kick
@@ -560,7 +599,7 @@ export function initJourney(section: HTMLElement) {
     // reversing ALL the way out (crossing into the very top) clears both
     // inputs — a stale message must not greet the next pass. Transition-
     // triggered, so nobody's active typing is ever stomped.
-    if (raw <= 0.005 && prevRaw > 0.005) {
+    if (raw <= 0.005 / LEN && prevRaw > 0.005 / LEN) {
       if (document.activeElement !== draft) {
         draft.value = '';
         autoGrow(draft);
@@ -569,10 +608,26 @@ export function initJourney(section: HTMLElement) {
       if (document.activeElement !== draftR) { draftR.value = ''; autoGrow(draftR); }
     }
     window.__journey = { p, sent, landed, raw0, dir };
-    const A = anchors(p);
+    const A = anchors(p, fall);
+
+    /* the relay node — a dot-shell around the core: materializes mid-size on
+       approach, grows to full, parts open for the message, seals after it
+       leaves. It parts once more when our copy falls: then the core is empty,
+       and the hole is seen as it is. Desktop keeps a sealed mini-sphere behind;
+       mobile fades out. All p-keyed, so the reply plays it in mirror. */
+    const presence = (dir === 1 ? seg(p, 0.28, 0.33) : A.mobile ? 1 - seg(p, 0.72, 0.80) : 1 - seg(p, 0.90, 0.96))
+      * (dir === 1 && !A.mobile ? 1 - seg(p, 0.90, 0.96) : 1 - seg(fall, 0.88, 1));
+    const eats = ease(seg(fall, 0.05, 0.2)) * (1 - ease(seg(fall, 0.88, 0.99)));
+    const open = Math.max(eats, ease(seg(p, 0.425, 0.46)) * (1 - ease(seg(wait, 0, 0.13))) * (dir === 1 ? 1 : 1 - ease(seg(p, 0.665, 0.705))));
+    // the empty core is smaller: its three circles leave room for the letters around it
+    const empty = fall > 0 && fall < 1, coreS = empty ? 0.62 : 1, edge = A.coreR * coreS + 4;
+    const holeR = lerp(A.shellR * 0.34, edge, open);   // the small hole grows into the opened one
 
     ctx.clearRect(0, 0, W, H);
-    drawStars(ctx, stars, t, '190,220,240', 16);
+    // days pass while it waits: the sky turns around the relay
+    const c = waited(wait);
+    drawStars(ctx, stars, t, '190,220,240', 16, reduce ? undefined
+      : { x: A.coreC.x, y: A.coreC.y, e: presence * holeR * 0.8, turn: 0.95 * (turned + ease(c)), streak: 0.5 * c * (1 - c) });
 
     /* ambient stream flows bottom → top, filling the WHOLE core: each row's
        width follows the sphere's chord at its height — short slivers at the
@@ -622,7 +677,7 @@ export function initJourney(section: HTMLElement) {
       }
     }
     let mineFlowY = streamH * 0.5;
-    for (const r of streamRows) {
+    if (open > 0.01 && !empty) for (const r of streamRows) {   // nobody sees them through the closed shell
       if (r.idx >= visN) { r.el.style.opacity = '0'; continue; }
       const y = rowY(r.idx);
       if (r.idx === mineSlot) mineFlowY = y;
@@ -645,28 +700,23 @@ export function initJourney(section: HTMLElement) {
     }
 
     if (!sent) {
-      phonePose($('.phone.sender'), A.restX - A.pw * (1 - A.restS) / 2, A.restY, A.restS, 1);
+      phonePose($('.phone.sender'), A.restX - A.pw * (1 - A.restS) / 2, A.restY, A.restS, 1, [A.pw, A.ph]);
       $('.phone.recipient').style.opacity = '0';
       $('.prompt').style.opacity = '1';
       schedule();
       return;
     }
     $('.prompt').style.opacity = String(1 - seg(p, 0, 0.035));
-    /* the relay node — a dot-shell around the core: materializes mid-size on
-       approach, grows to full, parts open for the message, seals after it
-       leaves. Desktop keeps a sealed mini-sphere behind; mobile fades out.
-       All p-keyed, so the reply re-opens it in mirror on the way back. */
-    const presence = seg(p, 0.28, 0.33) * (A.mobile ? 1 - seg(p, 0.72, 0.80) : 1 - seg(p, 0.90, 0.96));
-    const open = ease(seg(p, 0.425, 0.46)) * (1 - ease(seg(p, 0.665, 0.705)));
     const q = A.mobile ? 0.6 : 1;   // mobile: cheaper glow (blur only — never dots)
     /* the CONTAINED singularity: while the shell is closed (approach, and
        the desktop sealed-mini afterwards) the small unstable black hole is
        visible through the lattice — drawn UNDER the dots, so the shell
-       cages it; it hands off to the full horizon exactly as the iris opens */
-    drawSingularity(ctx, A.coreC.x, A.coreC.y, A.shellR * 0.34, presence * (1 - open), t, q);
-    shellDraw(ctx, A.coreC.x, A.coreC.y, A.shellR, open, presence, t);
-    // event horizon at the clip edge (rr just outside the DOM face)
-    drawHorizon(ctx, A.coreC.x, A.coreC.y, open * (A.coreR + 4), open * presence, q);
+       cages it; it grows into the full horizon exactly as the iris opens */
+    drawSingularity(ctx, A.coreC.x, A.coreC.y, holeR, presence * (1 - open), t, q);
+    // when it has swallowed our copy, a wave runs over the whole cage
+    shellDraw(ctx, A.coreC.x, A.coreC.y, A.shellR, open, presence, t, presence * holeR, seg(fall, 0.8, 1));
+    // event horizon at the clip edge (just outside the DOM face)
+    drawHorizon(ctx, A.coreC.x, A.coreC.y, holeR, open * presence, t, q, seg(fall, 0.45, 0.55) * (1 - seg(fall, 0.84, 0.92)));
     /* IN/OUT ports ride the LIVE shell's lower flanks; they flare while
        the traveler is scanned through (the old slot-scan windows) */
     const portA = presence * ease(seg(p, 0.40, 0.44)) * (1 - ease(seg(p, 0.70, 0.745)));
@@ -752,22 +802,33 @@ export function initJourney(section: HTMLElement) {
        The recipient arrives small for the unseal, then GROWS to match the
        opening shot as the message lands. */
     const grow = ease(seg(p, 0.945, 0.985));
-    // Reverse (desktop): her device does NOT replay its arrival — it stays
-    // side-stage while the reply flies back, and only dismisses once the
-    // reply is docking on YOUR grown device (owner call, round 15).
-    const stayR = dir === -1 && !A.mobile;
-    const arrive = stayR ? 1 : ease(seg(p, A.mobile ? 0.72 : 0.62, A.mobile ? 0.82 : 0.76));
-    const rpX = lerp(lerp(W * (A.mobile ? 1.35 : 1.15), A.recipC.x, arrive), A.mobile ? W * 0.5 : A.finRx, grow);
-    const rpY = lerp(A.recipC.y, A.finY, grow);
+    // The phone the message is for comes in asleep, while the envelope waits.
+    // Narrow screens: from below, and to the middle once our copy has fallen.
+    const come = ease(seg(wait, 0.03, 0.2)), awake = seg(wait, 0.03, 0.12);
+    const peekY = lerp(lerp(A.belowY, A.peekY, come), A.recipC.y, ease(seg(fall, 0.86, 1)));
+    let rpX = A.recipC.x, rpY = A.recipC.y, recIn = awake;
+    if (dir === 1) {
+      if (A.mobile) rpY = peekY; else rpX = lerp(W * 1.15, A.recipC.x, come);
+    } else if (A.mobile) {
+      rpX = lerp(W * 1.35, A.recipC.x, ease(seg(p, 0.72, 0.82)));
+      recIn = ease(seg(p, 0.70, 0.80));
+    } else {
+      // Reverse (desktop): her device does NOT replay its arrival — it stays
+      // side-stage while the reply flies back, and only dismisses once the
+      // reply is docking on YOUR grown device (owner call, round 15).
+      recIn = ease(seg(p, 0.03, 0.10));
+    }
+    rpX = lerp(rpX, A.mobile ? W * 0.5 : A.finRx, grow);
+    rpY = lerp(rpY, A.finY, grow);
     const rpS = lerp(A.phoneS, A.mobile ? 1 : A.finS, grow);
-    const recIn = stayR ? ease(seg(p, 0.03, 0.10)) : ease(seg(p, A.mobile ? 0.70 : 0.60, A.mobile ? 0.80 : 0.74));
-    phonePose($('.phone.recipient'), rpX - A.pw * (1 - rpS) / 2, rpY, rpS, recIn);
-    let spX: number, spY: number, spS: number;
+    phonePose($('.phone.recipient'), rpX - A.pw * (1 - rpS) / 2, rpY, rpS, recIn, [A.pw, A.ph]);
+    let spX: number, spY: number, spS: number, sndIn = 1;
     if (A.mobile) {
       const toTop = ease(seg(p, T.lift[0], T.lift[1]));
-      const exitL = ease(seg(p, 0.26, 0.36));   // fully out before the capsule crosses its lane
+      const exitL = dir === 1 ? ease(seg(p, 0.26, 0.36)) : 0;   // fully out before the capsule crosses its lane
+      if (dir === -1) sndIn = awake;
       spX = lerp(lerp(A.restX, A.senderC.x, toTop), A.shortLandscape ? W * 1.35 : -W * 0.35, exitL);
-      spY = lerp(A.restY, A.senderC.y, toTop);
+      spY = lerp(A.restY, dir === 1 ? A.senderC.y : peekY, toTop);
       spS = lerp(A.restS, A.phoneS, toTop);
     } else {
       const moveOut = ease(seg(p, T.lift[0], T.lift[1]));
@@ -776,10 +837,10 @@ export function initJourney(section: HTMLElement) {
       spY = lerp(lerp(A.restY, A.senderC.y, moveOut), A.finY, grow);
       spS = lerp(lerp(A.restS, A.phoneS, moveOut), A.finS, grow);
     }
-    phonePose($('.phone.sender'), spX - A.pw * (1 - spS) / 2, spY, spS, 1);
+    phonePose($('.phone.sender'), spX - A.pw * (1 - spS) / 2, spY, spS, sndIn, [A.pw, A.ph]);
 
     const sk = $('.keytag.sender-key');
-    sk.style.opacity = String(seg(p, 0.14, 0.18) * (1 - seg(p, A.mobile ? 0.25 : 0.30, A.mobile ? 0.29 : 0.36)));
+    sk.style.opacity = String(seg(p, 0.14, 0.18) * (dir === 1 ? 1 - seg(p, A.mobile ? 0.25 : 0.30, A.mobile ? 0.29 : 0.36) : seg(fall, 0.95, 1)));
     const rk = $('.keytag.recipient-key');
     rk.style.opacity = String(seg(p, 0.84, 0.88) * (1 - seg(p, 0.925, 0.95)));
 
@@ -787,7 +848,13 @@ export function initJourney(section: HTMLElement) {
        shell's iris (aperture is slightly wider, so the rim dots always sit
        outside the face); rings are the old rotors, reborn as core machinery */
     $('.machine').style.opacity = String(open);
-    $('.core').style.clipPath = `circle(${(open * 50.5).toFixed(2)}% at 50% 50%)`;
+    $('.core').style.clipPath = `circle(${((holeR - 4) / (A.coreR * coreS) * 50.5).toFixed(2)}% at 50% 50%)`;
+    $('.core').style.transform = `scale(${coreS})`;
+    $('.core').classList.toggle('empty', empty);
+    streamEl.style.visibility = empty ? 'hidden' : 'visible';
+    write(stamp, empty ? 'our copy is gone' : motto!);
+    // (narrow screens: gone before the phone comes up through it)
+    stamp.style.opacity = empty ? String(seg(fall, 0.72, 0.78) * (A.mobile ? 1 - seg(fall, 0.85, 0.89) : 1)) : '1';
     const spin = ease(seg(p, T.swallow[0], T.wire2[0]));
     rotors.forEach((r, i) => { r.style.transform = `rotate(${spin * (360 + i * 220) + t * 8}deg)`; });
 
@@ -807,7 +874,7 @@ export function initJourney(section: HTMLElement) {
 
     /* traveler — symmetric two-act structure */
     const tr = $('.traveler');
-    paintTraveler(p);   // before anything reads its size this frame
+    paintTraveler(p, checked(wait, CAPSULE_CHARS));   // before anything reads its size this frame
     let pos: Pt, scale = 1, capsule = false, inside = false;
     // The REAL landing slot: exactly where the next bubble pops in the target
     // thread — one gap below its last child, left-aligned like a them-bubble.
@@ -825,7 +892,9 @@ export function initJourney(section: HTMLElement) {
       const yTop = last ? last.getBoundingClientRect().bottom + 7 * vs : r.top + 10 * vs;
       return { x: r.left + 10 * vs + tr.offsetWidth * s / 2, y: yTop + tr.offsetHeight * s / 2 };
     };
-    const landSlot = dir === 1 ? slotFor($('.recipient-msgs'), 0.62) : slotFor($('.sender-msgs'), 1);
+    // only near the landing: it is measured
+    const landSlot = dir === 1 ? p > 0.94 ? slotFor($('.recipient-msgs'), 0.62) : A.unsealP
+      : p < 0.15 ? slotFor($('.sender-msgs'), 1) : A.sealP;
     if (p < T.lift[1]) {
       const k = ease(seg(p, T.lift[0], T.lift[1]));
       // detach from the REAL bubble in the thread — the copy materializes
@@ -851,6 +920,9 @@ export function initJourney(section: HTMLElement) {
       const k = ease(seg(p, T.wire1[0], T.wire1[1]));
       pos = bez(A.sealP, A.cp1, A.intake, k);
       scale = lerp(0.9, 0.58, ease(seg(p, 0.26, 0.38))); capsule = true;
+    } else if (p === T.wire1[1] || p === T.wire2[0]) {
+      pos = dir === 1 ? A.outlet : A.intake; capsule = true;   // it waits
+      scale = atRelay(wait, A.mobile);
     } else if (p < T.swallow[1]) {
       pos = A.intake; capsule = true;
       scale = 0.58 * (1 - ease(seg(p, T.swallow[0], T.swallow[1])));
@@ -889,7 +961,7 @@ export function initJourney(section: HTMLElement) {
     } else {
       if (p < REV_LAND && !landed) { landed = true; const th = $('.sender-msgs'); th.appendChild(landedBubble!); trimThread(th); }
       if (p >= REV_LAND && landed) { landed = false; landedBubble!.remove(); }
-      if (sentMeta) sentMeta.textContent = p < 0.025 ? '08:13 ✓✓' : '08:13 ✓';
+      if (sentMeta) sentMeta.textContent = p < 0.025 ? '07:31 ✓✓' : '07:31 ✓';
     }
 
     tr.classList.toggle('capsule', capsule);
@@ -926,16 +998,35 @@ export function initJourney(section: HTMLElement) {
       ctx.fillStyle = gg; ctx.fill();
     } else if (trail.length) trail.pop();
 
-    ring(ctx, A.intake, seg(p, 0.42, 0.475), 40, '143,216,255');
-    ring(ctx, A.outlet, seg(p, 0.615, 0.665), 40, '143,216,255');
+    if (wait === 0 || wait === 1) {
+      ring(ctx, A.intake, seg(p, 0.42, 0.475), 40, '143,216,255');
+      ring(ctx, A.outlet, seg(p, 0.615, 0.665), 40, '143,216,255');
+    }
     ring(ctx, landSlot, dir === 1 ? seg(p, 0.965, 1) : 1 - seg(p, 0.005, 0.05), 34, '255,217,138');
 
-    for (const c of caps) {
-      const a = +c.dataset.a!, b = +c.dataset.b!;
-      c.style.opacity = String(seg(p, a, a + 0.03) * (1 - seg(p, b - 0.03, b)));
-      c.style.transform = `translateY(${(1 - seg(p, a, a + 0.05)) * 18}px)`;
+    const [forX, forY, forS] = dir === 1 ? [rpX, rpY, rpS] : [spX, spY, spS];
+    handover.paint({
+      dir, wait, fly, fall, gate: dir === 1 ? A.outlet : A.intake, store: dir === 1 ? A.intake : A.outlet,
+      hole: A.coreC, edge, under: A.coreC.y + A.shellRF + (A.mobile ? 10 : 14),
+      phone: { x: forX - A.pw * forS / 2, y: forY + A.ph / 2 - A.ph * forS, w: A.pw * forS, h: A.ph * forS },
+      capsule: A.mobile ? CAPSULE_W_MOBILE : CAPSULE_W, mobile: A.mobile, W, H, t,
+    });
+
+    for (const el of caps) {
+      let come: number, go: number;
+      if (el.dataset.scene === 'waits') { come = seg(wait, 0.42, 0.48); go = seg(fly, 0.05, 0.2); }
+      else if (el.dataset.scene === 'handed') { come = seg(fly, 0.4, 0.58); go = seg(fall, 0.94, 1); }
+      else {
+        const [a, b] = dir === -1 && el.dataset.reply !== undefined ? el.dataset.reply.split(' ').map(Number) : [+el.dataset.a!, +el.dataset.b!];
+        come = b ? seg(p, a, a + 0.03) : 0;
+        go = b ? seg(p, b - 0.03, b) : 1;
+        if (dir === 1 && 'checks' in el.dataset) go = seg(wait, 0.36, 0.43);   // 04 leaves after the letter check
+      }
+      el.style.opacity = String(come * (1 - go));
+      el.style.transform = `translateY(${(1 - come) * 14}px)`;
     }
-    $('.rail').style.opacity = p > 0.015 ? '1' : '0';
+    // the sleeping phone looks in where the rail is on narrow screens
+    $('.rail').style.opacity = String(p > 0.015 ? A.mobile ? 1 - come * (1 - seg(fall, 0.9, 1)) : 1 : 0);
     stops.forEach((s) => s.classList.toggle('on', p >= +s.dataset.p!));
     hintEl.style.opacity = sent && (dir === 1 ? p > 0.005 && p < 0.04 : p > 0.955) ? '1' : '0';
 

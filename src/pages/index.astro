@@ -129,6 +129,7 @@ const keypad = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'
             <svg viewBox="0 0 24 24"><path d="M10 3h4M11 3v5.2L5.6 17a3 3 0 0 0 2.7 4h7.4a3 3 0 0 0 2.7-4L13 8.2V3"/></svg>
           </div>
         </div>
+        <button class="asleep" type="button" aria-label="Wake Bob's phone" disabled><b></b><i></i><span><small>Umbra</small>You have a new message</span><em>tap to open</em></button>
       </div>
     </div>
     <span class="keytag sender-key">🔑 Bob's key — never leaves his device</span>
@@ -174,42 +175,58 @@ const keypad = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'
             <svg viewBox="0 0 24 24"><path d="M10 3h4M11 3v5.2L5.6 17a3 3 0 0 0 2.7 4h7.4a3 3 0 0 0 2.7-4L13 8.2V3"/></svg>
           </div>
         </div>
+        <button class="asleep" type="button" aria-label="Wake Kate's phone" disabled><b></b><i></i><span><small>Umbra</small>You have a new message</span><em>tap to open</em></button>
       </div>
     </div>
     <span class="keytag recipient-key">🔑 Kate's key — the only other one in existence</span>
 
+    <!-- 05: the relay keeps a copy until the phone has the message (handover.ts) -->
+    <div class="copy" aria-hidden="true"><span class="tag">our copy</span><p></p></div>
+    <p class="check" aria-hidden="true"><b>in = out</b> <span></span></p>
+    <div class="waits" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="M12 12V7.2"/><path d="M12 12V4.6"/></svg>
+      <p>waiting <b></b><small>31 days at most</small></p>
+    </div>
+    <canvas class="over"></canvas>
+
     <div class="traveler"></div>
 
     <!-- captions -->
-    <div class="cap" data-a="0.045" data-b="0.12">
+    <div class="cap" data-a="0.045" data-b="0.12" data-reply="">
       <span class="num">01 / LIFT-OFF</span>
       <h2>Sent. But not<br />like the others.</h2>
       <p>Before Bob's message touches any network, something happens right here on his device.</p>
     </div>
-    <div class="cap roomy" data-a="0.13" data-b="0.25">
+    <div class="cap roomy" data-a="0.13" data-b="0.25" data-reply="0.84 0.955">
       <span class="num">02 / SEALED</span>
       <h2>Encrypted where<br />it was written.</h2>
       <p>Signal protocol, a fresh key for every message. Then a second seal packs it into exactly 16 KB: "hi" and a love letter leave the phone the same size.</p>
     </div>
-    <div class="cap" data-a="0.28" data-b="0.42">
+    <div class="cap" data-a="0.28" data-b="0.42" data-reply="0.68 0.82">
       <span class="num">03 / IN TRANSIT</span>
       <h2>Ciphertext,<br />inside TLS.</h2>
       <p>Sealed twice, then sent through TLS. Anyone listening — provider, wifi, anyone — records noise.</p>
     </div>
-    <div class="cap" data-a="0.44" data-b="0.64">
+    <!-- 04 stays for the letter check at the start of the wait -->
+    <div class="cap" data-a="0.44" data-b="0.70" data-checks>
       <span class="num">04 / THE RELAY MACHINE</span>
       <h2>In sealed.<br />Out sealed.</h2>
-      <p>Our machine never opens an envelope. It stores a random address and 16 KB of noise. No sender, no key. Only this page knows which row is Bob's.</p>
+      <p>Our machine never opens an envelope. It stores a random address and 16 KB of noise. No sender, no key. Only this page knows which row is <i class="there">Bob's</i><i class="back">Kate's</i>.</p>
     </div>
-    <div class="cap" data-a="0.67" data-b="0.81">
-      <span class="num">05 / RELAYED</span>
-      <h2>We pass the letter.<br />Still sealed.</h2>
-      <p>The envelope moves the instant Kate is reachable. Once her phone has it, our copy is deleted.</p>
+    <div class="cap" data-scene="waits">
+      <span class="num">05 / WAITING</span>
+      <h2>It waits<br />for <i class="there">Kate</i><i class="back">Bob</i>.</h2>
+      <p><i class="there">Her</i><i class="back">His</i> phone is asleep, so we knock: a message came. Not who wrote, not what. Tap the phone to wake it.</p>
     </div>
-    <div class="cap" data-a="0.84" data-b="0.955">
+    <div class="cap" data-scene="handed">
+      <span class="num">05 / HANDED OVER</span>
+      <h2>Handed over.<br />Then forgotten.</h2>
+      <p>"Got it", says <i class="there">Kate's</i><i class="back">Bob's</i> phone. Our copy falls into the relay, and nothing comes back out.</p>
+    </div>
+    <div class="cap" data-a="0.84" data-b="0.955" data-reply="0.13 0.25">
       <span class="num">06 / UNSEALED</span>
-      <h2>Only Kate's phone<br />can do this.</h2>
-      <p>The key was made on her phone and never left it. The seal opens — and it lands on her screen.</p>
+      <h2>Only <i class="there">Kate's</i><i class="back">Bob's</i> phone<br />can do this.</h2>
+      <p>The key was made on <i class="there">her</i><i class="back">his</i> phone and never left it. The seal opens — and it lands on <i class="there">her</i><i class="back">his</i> screen.</p>
     </div>
     <div class="cap turn" data-a="0.955" data-b="1.2">
       <span class="num">07 / KATE'S TURN</span>
