@@ -16,9 +16,28 @@ The Umbra PWA + backend live in the main repo — never touch `/` on the VM.
 - Astro **static** (`output: static`, `base: '/welcome'`, `outDir: dist`), Astro 7.x.
 - Lenis smooth-scroll + hand-rolled canvas modules (no GSAP).
 - `src/pages/index.astro` — the entire page. `src/scripts/journey.ts` — the
-  scroll-driven spine (800vh, sticky stage, mobile `<1000px`).
-  `src/scripts/encrypt.ts` — hero terminal demo. `src/scripts/globe.ts` — dot globe.
+  scroll-driven spine (800vh, sticky stage, mobile `<1000px`). All modules:
+  the table in README.md.
+- The hero modules talk through document events: `fp:sealed` (the 16,384 bytes,
+  `encrypt.ts` → `globe.ts`), `fp:key` (bytes of text while Kate's key is held,
+  `null` when it is let go), `fp:plain` / `fp:clear` (draft shared with the journey).
+- `seal.ts` must stay byte-compatible with the app's `QueueSeal`
+  (`frontend/lib/services/box/queue_seal.dart` in `Lentach/Umbra`). After a change
+  on either side: seal in the page and open with `QueueSeal`, then the other way round.
 - Content honesty rules in README.md (no fake trust signals, "public source").
+- The page has one door, "Open Umbra" (owner, 2026-12-27): no install section, no
+  store button, APK, QR code or steps.
+
+## Graphics
+
+- Both WebGL2 canvases go through `webgl()` in `util.ts`. Without a graphics card
+  the class `webgl` is missing on `<html>` and the CSS lays the page out without them:
+  850 plain dots, a short outro, no sentence about the planet or the ray tracing.
+- `blackhole.ts` paces itself: under 25 fps it drops resolution, then stands still.
+  To see that, start Chrome with `--use-angle=swiftshader --enable-unsafe-swiftshader`.
+- `prefers-reduced-motion`: planet and hole are drawn once, the key opens at once.
+- Animation frames stop in a covered browser window: bring the tab to the front
+  before a screenshot or a frame-rate measurement.
 
 ## Build / dev (Windows dev PC)
 

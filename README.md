@@ -28,6 +28,16 @@ One message, followed from Bob's phone to Kate's — the whole page is that jour
 <table>
   <tr>
     <td width="50%">
+      <img src="docs/screens/hero-key.webp" alt="The planet opened with Kate's key: twenty lit dots, everything else dark"><br>
+      <sub><strong>Hold Kate's key.</strong> The planet is your own message, sealed by your browser: 16,384 dots, one per byte. Hold the key and only your words stay lit; all the rest was padding.</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/screens/ledger.webp" alt="A table: what your phone knows on the left, what our server holds on the right"><br>
+      <sub><strong>You see the conversation. We see noise.</strong> The same facts from both ends, including what the server does have.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
       <img src="docs/screens/journey-send.webp" alt="Press send — or just keep scrolling"><br>
       <sub><strong>01 — You send it.</strong> Press send yourself, or just keep scrolling; the page sends it for you.</sub>
     </td>
@@ -39,11 +49,11 @@ One message, followed from Bob's phone to Kate's — the whole page is that jour
   <tr>
     <td width="50%">
       <img src="docs/screens/journey-delivered.webp" alt="We pass the letter. Still sealed."><br>
-      <sub><strong>05 — Relayed.</strong> The envelope moves the instant Kate is reachable. Same ciphertext in, same out.</sub>
+      <sub><strong>05 — Relayed.</strong> The envelope moves the instant Kate is reachable. Once her phone has it, our copy is deleted.</sub>
     </td>
     <td width="50%">
-      <img src="docs/screens/features.webp" alt="Private by construction, not by promise"><br>
-      <sub><strong>Private by construction.</strong> Signal protocol on every message, a server that knows nothing, deletes that delete.</sub>
+      <img src="docs/screens/features.webp" alt="And the app has good manners: close-ups of its screens"><br>
+      <sub><strong>Good manners.</strong> No phone number, no place in your photos, no gossip on the lock screen.</sub>
     </td>
   </tr>
 </table>
@@ -52,7 +62,7 @@ One message, followed from Bob's phone to Kate's — the whole page is that jour
   <tr>
     <td width="66%">
       <img src="docs/screens/outro.webp" alt="That's the whole story. We're just the courier."><br>
-      <sub><strong>The whole story.</strong> Runs in your browser, installs as an app, free.</sub>
+      <sub><strong>The whole story.</strong> The last relay is a black hole, ray-traced live in the visitor's browser.</sub>
     </td>
     <td width="34%">
       <img src="docs/screens/mobile-hero.webp" alt="Umbra landing on mobile"><br>
@@ -61,9 +71,9 @@ One message, followed from Bob's phone to Kate's — the whole page is that jour
   </tr>
 </table>
 
-Every capture above is the live page — type in the hero terminal and the
-ciphertext line re-seals with your words; they even ride along into the
-journey's chat bubbles.
+Every capture above is the page itself — type in the hero terminal and your
+words are sealed as you write; they even ride along into the journey's chat
+bubbles.
 
 ---
 
@@ -74,14 +84,19 @@ The source of Umbra's landing page — the site's business card, served at
 
 It's a single static page, built by hand:
 
-- **Astro** (static output) + **Lenis** smooth scroll — no page framework, no GSAP.
-- **Hand-rolled canvas modules**: a draggable dot-globe, a live "what our server
-  sees" encryption demo, and an 800vh scroll-driven *journey of a message* —
-  a custom scroll-progress engine that walks one message from a sender's phone,
-  through the relay, to the recipient, seal intact the whole way.
-- Interactive on purpose: type in the hero terminal and watch your words turn
-  into the real `3:` PreKey envelope shape; write in the phone composer and send
-  the message yourself.
+- **Astro** (static output) + **Lenis** smooth scroll — no page framework, no
+  GSAP, no 3D library. Fonts are served from our own site: opening the page
+  tells no third party.
+- **A real seal.** The hero terminal seals what you type with the recipe of the
+  app's outer envelope (X25519, HKDF-SHA256, AES-256-GCM, always 16,384 bytes),
+  in your browser. "Kate's key" is made in the tab and really opens it.
+- **WebGL2, written by hand.** The hero planet draws that sealed message, one
+  dot per byte. The black hole at the end follows one ray of light per pixel
+  through curved space (Schwarzschild).
+- **An 800vh scroll-driven *journey of a message*** — a custom scroll-progress
+  engine that walks one message from a sender's phone, through the relay, to the
+  recipient, seal intact the whole way. Write in the phone composer and send it
+  yourself.
 
 The Umbra app itself (Flutter PWA + NestJS backend) lives in the main
 [`Lentach/Fireplace`](https://github.com/Lentach/Fireplace) repository.
@@ -94,15 +109,26 @@ The page makes no claim the product can't back:
 - "Public source", **not** "open source" — there is no LICENSE file yet; upgrade
   the wording only after adding one.
 - The relay machine transforms nothing: same ciphertext in, same ciphertext out.
+- Every message flies as a capsule of one size, because the app pads each one to
+  16,384 bytes.
+- "This one is real" stands beside the terminal only while it is: a browser that
+  cannot do the seal shows random bytes, and the line goes.
+- The table's server column is checked against the app's server code. A change
+  there that makes a row untrue changes the row.
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
-| `src/pages/index.astro` | The whole page: nav, globe hero, journey, features, ledger, outro |
-| `src/scripts/globe.ts` | Hero dot-globe (drag to rotate, Ctrl+scroll to zoom) |
-| `src/scripts/journey.ts` | The spine: scroll-driven journey of a message; interactive send |
-| `src/scripts/encrypt.ts` | "What our server sees" hero terminal demo |
+| `src/pages/index.astro` | The whole page: nav, hero, journey, ledger, features, outro, contact |
+| `src/scripts/encrypt.ts` | Hero terminal: seals what is typed, opens it while Kate's key is held |
+| `src/scripts/seal.ts` | The app's outer seal in WebCrypto |
+| `src/scripts/globe.ts` | Hero globe: motion, stars, arcs (drag to rotate, Ctrl+scroll to zoom) |
+| `src/scripts/planet.ts` | Its 16,384 dots on the graphics card, one per sealed byte |
+| `src/scripts/journey.ts`, `shell.ts` | The spine: scroll-driven journey of a message; interactive send |
+| `src/scripts/ledger.ts` | Things that play once when they scroll in |
+| `src/scripts/blackhole.ts` | The ray-traced black hole behind the last headline |
+| `src/scripts/contact.ts` | Contact form |
 | `src/scripts/util.ts` | Shared math/canvas helpers |
 | `src/styles/landing.css` | All styling |
 | `brand/` | Logo sources (SVG + rendered PNGs) |
