@@ -97,11 +97,6 @@ export function makeHandover(section: HTMLElement, wake: () => void) {
 
   function drawLetters(s: Scene, from: number, to: number) {
     const { x, y, far } = way, long = far[STEPS], gap = s.mobile ? 7.2 : 8.6, run = s.t * (s.mobile ? 90 : 130);
-    // a thread of light under the letters
-    ctx.beginPath();
-    for (let i = 0; i <= STEPS; i += 5) if (far[i] >= from * long && far[i] <= to * long) ctx.lineTo(x[i], y[i]);
-    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,190,120,.09)'; ctx.stroke();
-
     stamps ??= makeStamps();
     const dpr = ctx.getTransform().a;
     let i = 0;
