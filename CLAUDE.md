@@ -36,6 +36,10 @@ The Umbra PWA + backend live in the main repo — never touch `/` on the VM.
 - `blackhole.ts` paces itself: under 25 fps it drops resolution, then stands still.
   To see that, start Chrome with `--use-angle=swiftshader --enable-unsafe-swiftshader`.
 - `prefers-reduced-motion`: planet and hole are drawn once, the key opens at once.
+- A phone takes the graphics memory of a sleeping page. On `webglcontextrestored`
+  everything is made again, extensions too, and a still picture is painted again.
+  Test: `gl.getExtension('WEBGL_lose_context')`, `loseContext()`, `restoreContext()`,
+  for the moving, the reduced-motion and the paced-down picture.
 - Animation frames stop in a covered browser window: bring the tab to the front
   before a screenshot or a frame-rate measurement.
 

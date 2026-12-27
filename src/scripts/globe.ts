@@ -31,7 +31,7 @@ export function initGlobe(canvas: HTMLCanvasElement) {
   let stars = makeStars(W, H, 240);
   const F = 2.6;
 
-  const planet = makePlanet(canvas, reduce);
+  const planet = makePlanet(canvas, reduce, draw);
   // only drawn while the key is held: how many of the dots are text, and where
   // the terminal begins, because on narrow screens the planet fills the room above
   const terminal = canvas.parentElement!.querySelector<HTMLElement>('.enc')!;

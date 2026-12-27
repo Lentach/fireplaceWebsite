@@ -114,9 +114,10 @@ export function initBlackHole(canvas: HTMLCanvasElement, text: HTMLElement) {
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // the driver may take a second over this program; where it can say when it
   // is done, the page does not wait for it
-  const patient = gl.getExtension('KHR_parallel_shader_compile');
+  let patient: KHR_parallel_shader_compile | null;
   let program: WebGLProgram, at: Record<string, WebGLUniformLocation> | null;
   function setup() {
+    patient = gl.getExtension('KHR_parallel_shader_compile');   // here, because a restored context has none
     program = gl.createProgram()!;
     for (const [type, source] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
       const shader = gl.createShader(type)!;
@@ -129,7 +130,7 @@ export function initBlackHole(canvas: HTMLCanvasElement, text: HTMLElement) {
   }
   setup();
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', setup);
+  canvas.addEventListener('webglcontextrestored', () => { setup(); if (still) once(); });
 
   let scale = Math.min(devicePixelRatio || 1, 1.5), late = 0, last = 0;
   // under 25 pictures a second it gets fewer and fewer pixels, and at last stands still

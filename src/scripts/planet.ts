@@ -58,8 +58,9 @@ void main() {
 
 interface Ball { x: number; y: number; r: number; spin: number; tilt: number; dim: number }
 
-/** Null where there is no graphics card to draw it: the caller then draws its own globe. */
-export function makePlanet(below: HTMLCanvasElement, still: boolean) {
+/** Null where there is no graphics card to draw it: the caller then draws its own
+ *  globe. `redraw` is called when the picture was lost and can be drawn again. */
+export function makePlanet(below: HTMLCanvasElement, still: boolean, redraw: () => void) {
   const canvas = document.createElement('canvas');
   const gl = webgl(canvas, { antialias: false })!;
   if (!gl) return null;
@@ -103,7 +104,7 @@ export function makePlanet(below: HTMLCanvasElement, still: boolean) {
   setup();
   // phones take the graphics memory of a page that sleeps
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', setup);
+  canvas.addEventListener('webglcontextrestored', () => { setup(); redraw(); });
 
   let waveAt = 0, held = false, lit = 0, key = 0;
   return {
